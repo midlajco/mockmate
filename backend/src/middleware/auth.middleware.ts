@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { getDatabaseConnectionState } from '../config/database.js';
+import { ensureDatabaseConnected, getDatabaseConnectionState } from '../config/database.js';
 import { getEnv } from '../config/env.js';
 import type { IStudent, IUser } from '../models/index.js';
 import {
@@ -32,11 +32,25 @@ export function createLoginRateLimiter() {
   });
 }
 
-export function requireDatabaseConnected(
+export async function requireDatabaseConnected(
   _req: Request,
   _res: Response,
   next: NextFunction
-): void {
+): Promise<void> {
+  if (getDatabaseConnectionState() !== 'connected') {
+    const env = getEnv();
+    if (env.MONGODB_URI) {
+      try {
+        await ensureDatabaseConnected(env.MONGODB_URI);
+      } catch (err) {
+        console.error(
+          '[Database] Reconnect attempt failed:',
+          err instanceof Error ? err.message : err
+        );
+      }
+    }
+  }
+
   if (getDatabaseConnectionState() !== 'connected') {
     next(
       new HttpError(

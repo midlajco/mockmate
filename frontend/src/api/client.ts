@@ -83,7 +83,11 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+export async function apiRequest<T>(
+  path: string,
+  init?: RequestInit,
+  retryOnDbUnavailable = true
+): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     credentials: 'include',
@@ -103,6 +107,12 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     } catch {
       // Ignore parse error
     }
+
+    if (retryOnDbUnavailable && response.status === 503 && code === 'DATABASE_UNAVAILABLE') {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      return apiRequest<T>(path, init, false);
+    }
+
     throw new ApiError(response.status, message, code);
   }
 
@@ -286,7 +296,8 @@ export async function submitPracticalAnswer(
 
 export async function uploadPracticalZip(
   assessmentId: string,
-  file: File
+  file: File,
+  retryOnDbUnavailable = true
 ): Promise<AssessmentStateResponse> {
   const formData = new FormData();
   formData.append('file', file);
@@ -309,6 +320,10 @@ export async function uploadPracticalZip(
       if (errBody.code) code = errBody.code;
     } catch {
       // Ignore parse error
+    }
+    if (retryOnDbUnavailable && response.status === 503 && code === 'DATABASE_UNAVAILABLE') {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      return uploadPracticalZip(assessmentId, file, false);
     }
     throw new ApiError(response.status, message, code);
   }
