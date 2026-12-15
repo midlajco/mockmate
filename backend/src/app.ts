@@ -2,7 +2,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
-import { getDatabaseConnectionState } from './config/database.js';
+import { ensureDatabaseConnected, getDatabaseConnectionState } from './config/database.js';
 import { getEnv, getExternalReadiness } from './config/env.js';
 import { createAssessmentRouter } from './routes/assessment.routes.js';
 import { createAuthRouter } from './routes/auth.routes.js';
@@ -10,21 +10,64 @@ import { createReportRouter } from './routes/report.routes.js';
 import { createStudentRouter } from './routes/student.routes.js';
 import { HttpError } from './services/auth.service.js';
 
+function getAllowedCorsOrigins(frontendOrigin: string): Set<string> {
+  const origins = new Set(
+    frontendOrigin
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  );
+
+  for (const vercelHost of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]) {
+    if (vercelHost) {
+      origins.add(`https://${vercelHost}`);
+    }
+  }
+
+  return origins;
+}
+
 export function createApp(): express.Express {
   const app = express();
   const env = getEnv();
+  const allowedOrigins = getAllowedCorsOrigins(env.FRONTEND_ORIGIN);
 
   app.set('trust proxy', 1);
 
   app.use(helmet());
   app.use(
     cors({
-      origin: env.FRONTEND_ORIGIN,
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.has(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
     })
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
+
+  // In serverless environments (e.g. Vercel), establish/reuse MongoDB connection lazily per request.
+  app.use(async (_req: Request, _res: Response, next: NextFunction) => {
+    if (env.MONGODB_URI && getDatabaseConnectionState() !== 'connected') {
+      try {
+        await ensureDatabaseConnected(env.MONGODB_URI);
+      } catch (err) {
+        console.error(
+          '[Database] Lazy connection failed:',
+          err instanceof Error ? err.message : err
+        );
+      }
+    }
+    next();
+  });
 
   app.get('/api/v1/health', (_req: Request, res: Response) => {
     const dbState = getDatabaseConnectionState();

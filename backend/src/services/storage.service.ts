@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import {
   DeleteObjectCommand,
@@ -18,7 +19,11 @@ function sanitizeKey(objectKey: string): string {
 
 function getLocalRoot(): string {
   const env = getEnv();
-  return path.resolve(process.cwd(), env.LOCAL_STORAGE_DIR || '.storage');
+  const dir = env.LOCAL_STORAGE_DIR || '.storage';
+  if (process.env.VERCEL && !path.isAbsolute(dir)) {
+    return path.join(os.tmpdir(), dir);
+  }
+  return path.resolve(process.cwd(), dir);
 }
 
 function resolveSafeLocalPath(objectKey: string): string {

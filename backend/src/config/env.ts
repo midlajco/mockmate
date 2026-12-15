@@ -6,7 +6,25 @@ dotenv.config();
 const rawEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  FRONTEND_ORIGIN: z.string().url().default('http://localhost:5173'),
+  FRONTEND_ORIGIN: z
+    .string()
+    .default('http://localhost:5173')
+    .refine(
+      (value) =>
+        value
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .every((item) => {
+            try {
+              new URL(item);
+              return true;
+            } catch {
+              return false;
+            }
+          }),
+      'FRONTEND_ORIGIN must be a valid URL or comma-separated list of URLs'
+    ),
   STRICT_STARTUP_CHECK: z
     .enum(['true', 'false'])
     .optional()

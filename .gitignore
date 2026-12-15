@@ -32,3 +32,6 @@ backend/.storage/
 # IDE
 .vscode/
 .idea/
+
+# Vercel
+.vercel

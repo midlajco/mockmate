@@ -5,8 +5,10 @@ import {
   requireAuthenticatedStudent,
   requireDatabaseConnected,
 } from '../middleware/auth.middleware.js';
-import { Answer, Report } from '../models/index.js';
+import { getEnv } from '../config/env.js';
+import { Answer, Report, type IAnswer, type IReport } from '../models/index.js';
 import { HttpError } from '../services/auth.service.js';
+import { generateReportPdfBuffer } from '../services/pdf-report.service.js';
 import { getPrivateObject } from '../services/storage.service.js';
 
 export function createReportRouter(): Router {
@@ -137,7 +139,34 @@ export function createReportRouter(): Router {
           );
         }
 
-        const pdfBuffer = await getPrivateObject(report.pdfR2Key);
+        let pdfBuffer: Buffer;
+        try {
+          pdfBuffer = await getPrivateObject(report.pdfR2Key);
+        } catch (err) {
+          const env = getEnv();
+          const isMissingLocalFile =
+            env.STORAGE_PROVIDER === 'local' &&
+            err instanceof Error &&
+            'code' in err &&
+            (err as NodeJS.ErrnoException).code === 'ENOENT';
+
+          if (!isMissingLocalFile) {
+            throw err;
+          }
+
+          // Ephemeral serverless filesystems (/tmp) do not persist across instances; regenerate deterministically from MongoDB.
+          const answers = await Answer.find({
+            assessmentId: report.assessmentId,
+            studentId: student._id,
+          })
+            .sort({ sequenceNumber: 1 })
+            .lean();
+
+          pdfBuffer = await generateReportPdfBuffer(
+            report as unknown as IReport,
+            answers as unknown as IAnswer[]
+          );
+        }
         const safeId = report.bridgeonIdSnapshot.replace(/[^A-Za-z0-9_-]/g, '');
         const filename = `MockMate-Report-${safeId}-C${report.cycleNumber}-A${report.attemptNumber}.pdf`;
 
