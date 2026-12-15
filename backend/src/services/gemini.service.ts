@@ -21,12 +21,50 @@ export class GeminiOutageError extends Error {
   }
 }
 
+let cachedClientKey: string | null = null;
+let cachedClient: GoogleGenAI | null = null;
+const modelCooldownUntil = new Map<string, number>();
+const MODEL_COOLDOWN_MS = 2 * 60 * 1000;
+
 function getClient(): GoogleGenAI {
   const env = getEnv();
   if (!env.GEMINI_API_KEY) {
     throw new GeminiOutageError('GEMINI_API_KEY is not configured.');
   }
-  return new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+  if (!cachedClient || cachedClientKey !== env.GEMINI_API_KEY) {
+    cachedClient = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+    cachedClientKey = env.GEMINI_API_KEY;
+  }
+  return cachedClient;
+}
+
+function getCandidateModels(primaryModel: string): string[] {
+  const env = getEnv();
+  const fallbacks = env.GEMINI_MODEL_FALLBACKS.split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+  const all = Array.from(new Set([primaryModel, ...fallbacks]));
+  const now = Date.now();
+  const ready = all.filter((m) => (modelCooldownUntil.get(m) ?? 0) <= now);
+  return ready.length > 0 ? ready : all;
+}
+
+function shouldCooldownModel(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const anyErr = err as { status?: number; code?: number | string; message?: string };
+  const status = anyErr.status ?? (typeof anyErr.code === 'number' ? anyErr.code : undefined);
+  if (status === 404 || status === 429 || status === 503 || status === 504) {
+    return true;
+  }
+  const msg = (anyErr.message ?? '').toLowerCase();
+  return (
+    msg.includes('aborted') ||
+    msg.includes('timeout') ||
+    msg.includes('deadline') ||
+    msg.includes('high demand') ||
+    msg.includes('unavailable') ||
+    msg.includes('quota')
+  );
 }
 
 function isTransientGeminiError(err: unknown): boolean {
@@ -41,21 +79,19 @@ function isTransientGeminiError(err: unknown): boolean {
     msg.includes('rate') ||
     msg.includes('quota') ||
     msg.includes('timeout') ||
+    msg.includes('deadline') ||
+    msg.includes('aborted') ||
     msg.includes('unavailable') ||
     msg.includes('econnreset') ||
     msg.includes('fetch failed')
   ) {
     return true;
   }
-  // Auth / invalid model / bad request errors should not retry uselessly 3 times
+  // Auth / bad request errors should not retry uselessly, except 404 triggers model fallback
   if (status === 400 || status === 401 || status === 403 || status === 404) {
     return false;
   }
   return true;
-}
-
-async function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function callGeminiStructured<T>(params: {
@@ -67,15 +103,28 @@ export async function callGeminiStructured<T>(params: {
   thinkingLevel?: ThinkingLevel;
   maxOutputTokens?: number;
   temperature?: number;
+  timeoutMs?: number;
 }): Promise<T> {
   const env = getEnv();
   const client = getClient();
-  const modelName = params.model ?? env.GEMINI_MODEL_PRIMARY;
-  const maxAttempts = 3;
+  const primaryModel = params.model ?? env.GEMINI_MODEL_PRIMARY;
+  const candidates = getCandidateModels(primaryModel);
+  const perAttemptTimeoutMs = Math.max(10_000, params.timeoutMs ?? 12_000);
+  const deadlineAt = Date.now() + 45_000;
 
   let lastErr: unknown;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  for (const modelName of candidates) {
+    if (Date.now() >= deadlineAt) {
+      break;
+    }
+
+    const remainingMs = deadlineAt - Date.now();
+    if (remainingMs < 10_000) {
+      break;
+    }
+    const timeout = Math.min(perAttemptTimeoutMs, remainingMs);
+
     try {
       const response = await client.models.generateContent({
         model: modelName,
@@ -85,6 +134,7 @@ export async function callGeminiStructured<T>(params: {
           responseMimeType: 'application/json',
           responseSchema: params.responseSchema,
           temperature: params.temperature ?? 0.4,
+          httpOptions: { timeout },
           ...(params.maxOutputTokens ? { maxOutputTokens: params.maxOutputTokens } : {}),
           thinkingConfig: {
             thinkingLevel: params.thinkingLevel ?? ThinkingLevel.LOW,
@@ -101,13 +151,17 @@ export async function callGeminiStructured<T>(params: {
       return params.validator.parse(parsedJson);
     } catch (err) {
       lastErr = err;
-      if (attempt < maxAttempts && isTransientGeminiError(err)) {
-        const baseDelay = 600 * Math.pow(2, attempt - 1);
-        const jitter = Math.floor(Math.random() * 250);
-        await sleep(baseDelay + jitter);
+      const anyErr = err as { status?: number };
+      const isAuthError = anyErr?.status === 401 || anyErr?.status === 403;
+      if (isAuthError) {
+        break;
+      }
+      if (shouldCooldownModel(err)) {
+        modelCooldownUntil.set(modelName, Date.now() + MODEL_COOLDOWN_MS);
+      }
+      if (isTransientGeminiError(err) || anyErr?.status === 404 || err instanceof z.ZodError || err instanceof SyntaxError) {
         continue;
       }
-      break;
     }
   }
 
@@ -606,6 +660,7 @@ export async function analyzeSubmittedCodeStatically(params: {
     validator: staticAnalysisZod,
     thinkingLevel: ThinkingLevel.LOW,
     maxOutputTokens: 1500,
+    timeoutMs: 16_000,
   });
 }
 
@@ -890,6 +945,7 @@ export async function generateFinalEvaluationReport(params: {
     validator: finalReportZod,
     thinkingLevel: ThinkingLevel.LOW,
     maxOutputTokens: 2500,
+    timeoutMs: 16_000,
   });
 
   // Normalize weights to always sum to 100

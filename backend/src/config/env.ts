@@ -42,6 +42,10 @@ const rawEnvSchema = z.object({
   GEMINI_API_KEY: z.string().trim().optional(),
   GEMINI_MODEL_PRIMARY: z.string().trim().default('gemini-4-hydrogen'),
   GEMINI_MODEL_EVALUATION: z.string().trim().default('gemini-4-hydrogen'),
+  GEMINI_MODEL_FALLBACKS: z
+    .string()
+    .trim()
+    .default('gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash'),
   GEMINI_LIVE_MODEL: z.string().trim().default('gemini-3.8-live'),
   GEMINI_LIVE_VOICE: z.string().trim().default('Kore'),
 
