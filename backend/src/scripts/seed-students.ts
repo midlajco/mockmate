@@ -11,6 +11,7 @@ interface DemoStudentSeed {
   name: string;
   grade: string;
   defaultPassword: string;
+  sprintCode?: string;
 }
 
 const DEMO_STUDENTS: DemoStudentSeed[] = [
@@ -37,6 +38,13 @@ const DEMO_STUDENTS: DemoStudentSeed[] = [
     name: 'Shahid',
     grade: 'Cohort B1 — Grade A',
     defaultPassword: process.env.DEMO_STUDENT_PASSWORD || 'Bridgeon@2026',
+  },
+  {
+    bridgeonId: 'BRG-2026-005',
+    name: 'Muhammed',
+    grade: 'Cohort B1 — Grade A',
+    defaultPassword: process.env.DEMO_STUDENT_PASSWORD || 'Bridgeon@2026',
+    sprintCode: 'js-advance',
   },
 ];
 
@@ -78,6 +86,10 @@ async function runSeed(): Promise<void> {
       { upsert: true, returnDocument: 'after', runValidators: true }
     );
 
+    const targetSprint = seed.sprintCode
+      ? (await Sprint.findOne({ code: seed.sprintCode })) ?? initialSprint
+      : initialSprint;
+
     await Student.findOneAndUpdate(
       { userId: user._id },
       {
@@ -86,7 +98,7 @@ async function runSeed(): Promise<void> {
           name: seed.name,
           bridgeonId: normalizedId,
           grade: seed.grade,
-          currentSprintId: initialSprint._id,
+          currentSprintId: targetSprint._id,
           sprintCompletionStatus: 'in_progress',
           currentCycleNumber: 1,
           attemptsUsedInCycle: 0,

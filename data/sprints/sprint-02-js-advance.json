@@ -1,0 +1,205 @@
+{
+  "code": "js-advance",
+  "order": 2,
+  "title": "JS ADVANCE",
+  "description": "Advanced JavaScript engineering assessment covering execution context, hoisting & TDZ, async workflows (JSON, callbacks, Promises, Fetch API, async/await, exception handling), OOP & variable shadowing, memory lifecycle & memoization, and deep/shallow copying, weak collections, modern operators, and debouncing/throttling.",
+  "targetDurationMinutes": 70,
+  "supportedLanguages": ["javascript", "typescript"],
+  "isActive": true,
+  "version": 1,
+  "topics": [
+    {
+      "order": 1,
+      "code": "js-execution-hoisting-tdz",
+      "title": "Synchronous & Asynchronous + JS Execution + Hoisting + Temporal Dead Zone",
+      "learningObjectives": [
+        "Explain single-threaded JS execution using Execution Context, Call Stack, Web APIs, Microtask Queue, and Callback/Macrotask Queue.",
+        "Differentiate synchronous blocking code from asynchronous non-blocking concurrency in the JavaScript runtime.",
+        "Contrast hoisting behavior of var, function declarations, function expressions, let, const, and classes.",
+        "Explain the Temporal Dead Zone (TDZ) and why accessing let/const before initialization throws ReferenceError."
+      ],
+      "keyConcepts": [
+        "Synchronous & Asynchronous execution",
+        "Global & Function Execution Context (Memory Creation vs Code Execution phase)",
+        "Call Stack and Event Loop (Microtasks vs Macrotasks)",
+        "Hoisting (var, function declarations, let/const)",
+        "Temporal Dead Zone (TDZ)"
+      ],
+      "practicalExpectations": [
+        "Trace console output order involving synchronous code, setTimeout, and Promises.",
+        "Avoid hoisting/TDZ bugs cleanly using const/let at predictable block scopes."
+      ],
+      "revisionResources": [
+        {
+          "title": "JS Execution Model, Hoisting & TDZ Review",
+          "summary": "Review how JS sets up memory before running code and how async callbacks re-enter the Call Stack.",
+          "focusPoints": [
+            "Creation phase vs Execution phase in Execution Context",
+            "Why var initializes to undefined while let/const enter TDZ",
+            "Promise microtasks draining before setTimeout macrotasks"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "code": "json-callbacks-promises-fetch",
+      "title": "JSON + Callback Hell + Promise + Fetch API",
+      "learningObjectives": [
+        "Serialize and parse data safely with JSON.stringify and JSON.parse, including common edge cases and malformed payload handling.",
+        "Identify why deeply nested callbacks create callback hell (pyramid of doom, error propagation issues, inversion of control).",
+        "Create, chain, and compose Promises using .then/.catch/.finally and combinators (Promise.all, allSettled, race, any).",
+        "Use the Fetch API properly, remembering that HTTP 4xx/5xx responses do not reject automatically without checking response.ok."
+      ],
+      "keyConcepts": [
+        "JSON serialization and parsing (JSON.stringify / JSON.parse)",
+        "Callback hell and inversion of control",
+        "Promise states (pending, fulfilled, rejected) and chaining",
+        "Promise combinators (all, allSettled, race, any)",
+        "Fetch API request options, headers, response.json(), and response.ok"
+      ],
+      "practicalExpectations": [
+        "Refactor nested callback flows into clean, flat Promise chains.",
+        "Handle network failures vs non-2xx HTTP status codes correctly when calling Fetch API."
+      ],
+      "revisionResources": [
+        {
+          "title": "Async Fundamentals: Callbacks to Promises & Fetch",
+          "summary": "Understand Promise state transitions and safe HTTP fetching patterns.",
+          "focusPoints": [
+            "Why Fetch only rejects on network failure, not 404/500 responses",
+            "Promise.all vs Promise.allSettled failure behavior",
+            "JSON valid types vs omitted values like undefined/functions"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "code": "exception-handling-async-await",
+      "title": "Exception Handling + async & await",
+      "learningObjectives": [
+        "Write structured synchronous and asynchronous error handling using try/catch/finally, throw, and custom Error types.",
+        "Explain how async/await builds syntactic clarity over Promises while returning Promises implicitly.",
+        "Avoid sequential waterfall await bottlenecks when independent operations can run concurrently with Promise.all."
+      ],
+      "keyConcepts": [
+        "Exception Handling (try, catch, finally, throw, Error subclasses)",
+        "async function return semantics and await suspension",
+        "Parallel vs sequential await execution",
+        "Unhandled Promise rejections and error boundary recovery"
+      ],
+      "practicalExpectations": [
+        "Wrap await operations in try/catch/finally cleanly without swallowing errors silently.",
+        "Run independent async calls concurrently rather than awaiting sequentially inside loops unnecessarily."
+      ],
+      "revisionResources": [
+        {
+          "title": "Async/Await & Error Handling Best Practices",
+          "summary": "Practice clean error propagation and concurrency with async/await.",
+          "focusPoints": [
+            "Using try/catch/finally for cleanup and error recovery",
+            "Why missing await breaks try/catch around returned Promises",
+            "Concurrent awaits via Promise.all"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "code": "oop-classes-shadowing",
+      "title": "Object & Class + Instance + Constructor + Shadowing & Illegal Shadowing",
+      "learningObjectives": [
+        "Model entities using Objects and ES6 Classes, understanding prototypes underneath class syntax.",
+        "Differentiate classes/blueprints, instantiated objects (instance), instanceof checks, and constructor initialization.",
+        "Explain Lexical Scope Shadowing versus Illegal Shadowing (e.g., attempting to shadow let/const with var in the same scope chain)."
+      ],
+      "keyConcepts": [
+        "Object & Class (prototype inheritance, methods, static vs instance members)",
+        "Instance creation with new and this binding",
+        "Constructor execution, super(), and instance property setup",
+        "Variable Shadowing (var/let/const across nested block/function scopes)",
+        "Illegal Shadowing (SyntaxError when var crosses a let/const block boundary)"
+      ],
+      "practicalExpectations": [
+        "Design clean classes with constructor validation, super() inheritance, and instance methods.",
+        "Identify legal vs illegal variable shadowing snippets and predict SyntaxError vs shadowed values."
+      ],
+      "revisionResources": [
+        {
+          "title": "JS Classes, Constructors & Shadowing Rules",
+          "summary": "Review what new invokes under the hood and how JS lexical scopes govern variable shadowing.",
+          "focusPoints": [
+            "What happens step-by-step during new ClassName(...)",
+            "Calling super() before accessing this in subclasses",
+            "Why let shadowed by var in an inner block throws Illegal Shadowing SyntaxError"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "code": "memory-management-memoization",
+      "title": "Garbage Collection + Memory Leak + Allocation & Deallocation + Memoization",
+      "learningObjectives": [
+        "Explain JavaScript memory lifecycle (Allocation, Usage, Deallocation) and Stack vs Heap storage.",
+        "Describe Mark-and-Sweep Garbage Collection and reachability from GC roots.",
+        "Diagnose and prevent common memory leaks (accidental globals, forgotten timers/intervals, detached DOM nodes, unbounded closures/caches).",
+        "Implement Memoization to trade bounded memory for O(1) cache lookups on expensive pure computations."
+      ],
+      "keyConcepts": [
+        "Memory Allocation & Deallocation (Stack vs Heap)",
+        "Garbage Collection (Reachability & Mark-and-Sweep algorithm)",
+        "Common Memory Leaks (unremoved listeners, timers, global references, retained closures)",
+        "Memoization using closures and Map/cache eviction"
+      ],
+      "practicalExpectations": [
+        "Write a reusable memoize(fn) wrapper preserving this and handling argument cache keys.",
+        "Spot retained references causing memory leaks and fix cleanup logic (clearInterval, removeEventListener)."
+      ],
+      "revisionResources": [
+        {
+          "title": "JS Memory Lifecycle, Leaks & Memoization",
+          "summary": "Understand how GC reclaims unreachable heap objects and when caches themselves risk leaks.",
+          "focusPoints": [
+            "Mark-and-Sweep reachability from global/call-stack roots",
+            "Top 4 browser/Node memory leak patterns",
+            "Designing a memoized function cleanly without unbounded cache growth"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 6,
+      "code": "copy-weak-collections-operators-rate-limiting",
+      "title": "Deep Copy & Shallow Copy + WeakSet() & WeakMap() + Optional Chaining (?.) vs Nullish Coalescing + Debouncing & Throttling",
+      "learningObjectives": [
+        "Compare Shallow Copy (spread, Object.assign) and Deep Copy (structuredClone, recursion, JSON limitations) for nested references.",
+        "Explain WeakSet() and WeakMap() weak-reference semantics, GC friendliness, object-key constraints, and non-iterability vs Set/Map.",
+        "Distinguish Optional Chaining (?.) and Nullish Coalescing (?? vs ||) for null/undefined vs falsy values (0, '', false).",
+        "Implement and contrast Debouncing (wait for quiet period) and Throttling (at most once per interval) for event performance."
+      ],
+      "keyConcepts": [
+        "Shallow Copy vs Deep Copy (nested mutation, structuredClone vs JSON.parse/stringify caveats)",
+        "WeakSet() & WeakMap() (weak GC references, private metadata, non-iterable)",
+        "Optional Chaining (?.) and Nullish Coalescing (??) vs Logical OR (||)",
+        "Debouncing vs Throttling (use cases: search input vs scroll/resize/button rate-limiting)"
+      ],
+      "practicalExpectations": [
+        "Implement clean debounce(fn, delay) and throttle(fn, limit) functions from scratch.",
+        "Choose ?? over || safely when numeric 0 or empty string are valid inputs, and avoid mutating nested copied objects."
+      ],
+      "revisionResources": [
+        {
+          "title": "Modern JS Patterns: Copies, Weak Collections & Rate Limiting",
+          "summary": "Review practical differences between shallow/deep copies, weak collections, nullish operators, and debounce/throttle.",
+          "focusPoints": [
+            "Why spread {...obj} still shares nested objects/arrays",
+            "Why WeakMap keys allow GC when no other references remain",
+            "When debounce fires vs when throttle fires during continuous events"
+          ]
+        }
+      ]
+    }
+  ]
+}
