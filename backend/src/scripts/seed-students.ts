@@ -32,6 +32,12 @@ const DEMO_STUDENTS: DemoStudentSeed[] = [
     grade: 'Cohort B1 — Grade B',
     defaultPassword: process.env.DEMO_STUDENT_PASSWORD || 'Bridgeon@2026',
   },
+  {
+    bridgeonId: 'BRG-2026-004',
+    name: 'Shahid',
+    grade: 'Cohort B1 — Grade A',
+    defaultPassword: process.env.DEMO_STUDENT_PASSWORD || 'Bridgeon@2026',
+  },
 ];
 
 const BCRYPT_ROUNDS = 12;
