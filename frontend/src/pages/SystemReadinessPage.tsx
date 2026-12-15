@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowLeft, CheckCircle2, HelpCircle, ServerCrash } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { fetchHealth } from '../api/client';
+import { fetchHealth, getCachedHealth } from '../api/client';
 import type { HealthResponse } from '../types/api';
 
 export function SystemReadinessPage() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [health, setHealth] = useState<HealthResponse | null>(() => getCachedHealth());
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => getCachedHealth() === null);
 
   useEffect(() => {
     fetchHealth()

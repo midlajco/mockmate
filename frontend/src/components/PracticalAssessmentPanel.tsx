@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -18,8 +18,11 @@ import {
   useSpeechSynthesis,
 } from '../hooks/useVoiceInterview';
 import type { AssessmentStateResponse } from '../types/api';
-import { GeminiLivePanel } from './GeminiLivePanel';
 import { ZipUploadPanel } from './ZipUploadPanel';
+
+const GeminiLivePanel = lazy(() =>
+  import('./GeminiLivePanel').then((m) => ({ default: m.GeminiLivePanel }))
+);
 
 export function PracticalAssessmentPanel({
   state,
@@ -230,11 +233,13 @@ export function PracticalAssessmentPanel({
               <strong style={{ fontSize: '0.94rem' }}>Practical Discussion</strong>
 
               {practicalMode === 'gemini_live' ? (
-                <GeminiLivePanel
-                  state={state}
-                  onStateSynced={onStateChange}
-                  compact
-                />
+                <Suspense fallback={<div className="muted">Loading Gemini Live voice module...</div>}>
+                  <GeminiLivePanel
+                    state={state}
+                    onStateSynced={onStateChange}
+                    compact
+                  />
+                </Suspense>
               ) : (
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>

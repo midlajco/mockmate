@@ -34,7 +34,11 @@ import {
   putPrivateObject,
 } from './storage.service.js';
 import { reconcileManualMentorUpdate } from './student.service.js';
-import { inspectZipBufferSafely, ZipValidationError } from './zip-inspector.service.js';
+import {
+  inspectZipBufferSafely,
+  ZipValidationError,
+  type ZipInspectionResult,
+} from './zip-inspector.service.js';
 
 const MAX_ATTEMPTS_PER_CYCLE = 2;
 const inFlightPracticalTasks = new Map<string, Promise<void>>();
@@ -86,12 +90,23 @@ function applyTopicUpdates(
   });
 }
 
-export async function hydrateAssessmentState(assessment: IAssessment) {
+export async function hydrateAssessmentState(
+  assessment: IAssessment,
+  preloaded?: {
+    sprint?: ISprint;
+    topics?: ITopic[];
+    answers?: IAnswer[];
+  }
+) {
   const env = getEnv();
   const [sprint, topics, answers, practicalTasks, submissions] = await Promise.all([
-    Sprint.findById(assessment.sprintId).lean(),
-    Topic.find({ sprintId: assessment.sprintId }).sort({ order: 1 }).lean(),
-    Answer.find({ assessmentId: assessment._id }).sort({ sequenceNumber: 1 }).lean(),
+    preloaded?.sprint ? Promise.resolve(preloaded.sprint) : Sprint.findById(assessment.sprintId).lean(),
+    preloaded?.topics
+      ? Promise.resolve(preloaded.topics)
+      : Topic.find({ sprintId: assessment.sprintId }).sort({ order: 1 }).lean(),
+    preloaded?.answers
+      ? Promise.resolve(preloaded.answers)
+      : Answer.find({ assessmentId: assessment._id }).sort({ sequenceNumber: 1 }).lean(),
     PracticalTask.find({ assessmentId: assessment._id }).sort({ createdAt: 1 }).lean(),
     Submission.find({ assessmentId: assessment._id }).sort({ createdAt: -1 }).lean(),
   ]);
@@ -270,12 +285,13 @@ export async function startOrResumeAssessment(studentInput: IStudent) {
     );
   }
 
-  const sprint = await Sprint.findById(student.currentSprintId);
+  const [sprint, topics] = await Promise.all([
+    Sprint.findById(student.currentSprintId),
+    Topic.find({ sprintId: student.currentSprintId }).sort({ order: 1 }),
+  ]);
   if (!sprint) {
     throw new HttpError(404, 'Assigned sprint not found.', 'SPRINT_NOT_FOUND');
   }
-
-  const topics = await Topic.find({ sprintId: sprint._id }).sort({ order: 1 });
   if (topics.length === 0) {
     throw new HttpError(500, 'Current sprint has no imported topics.', 'TOPICS_MISSING');
   }
@@ -341,7 +357,7 @@ export async function startOrResumeAssessment(studentInput: IStudent) {
     throw saveErr;
   }
 
-  return hydrateAssessmentState(created);
+  return hydrateAssessmentState(created, { sprint, topics, answers: [] });
 }
 
 async function pauseAssessmentOnGeminiOutage(
@@ -397,7 +413,6 @@ async function runTheoryEvaluationStep(params: {
     });
 
     latestAnswer.aiMicroEvaluation = decision.microEvaluation;
-    await latestAnswer.save();
 
     assessment.topicProgress = applyTopicUpdates(
       assessment.topicProgress,
@@ -426,12 +441,16 @@ async function runTheoryEvaluationStep(params: {
       };
     }
 
-    await assessment.save();
+    await Promise.all([latestAnswer.save(), assessment.save()]);
     if (decision.shouldConcludeTheory) {
       // Pre-warm Stage 2 practical task immediately in background so it is ready when UI transitions
       void ensurePracticalTaskCreated(String(assessment._id)).catch(() => undefined);
     }
-    return hydrateAssessmentState(assessment);
+    return hydrateAssessmentState(assessment, {
+      sprint,
+      topics,
+      answers: [...priorAnswers, latestAnswer],
+    });
   } catch (err) {
     if (err instanceof GeminiOutageError) {
       await pauseAssessmentOnGeminiOutage(assessment, 'theory_evaluation', err);
@@ -647,8 +666,9 @@ async function runStaticZipAnalysisStep(params: {
   taskId: Types.ObjectId;
   submissionId: Types.ObjectId;
   zipBuffer: Buffer;
+  precomputedInspection?: ZipInspectionResult;
 }) {
-  const { assessment, sprint, topics, taskId, submissionId, zipBuffer } = params;
+  const { assessment, sprint, topics, taskId, submissionId, zipBuffer, precomputedInspection } = params;
   const [task, submission] = await Promise.all([
     PracticalTask.findById(taskId),
     Submission.findById(submissionId),
@@ -659,8 +679,9 @@ async function runStaticZipAnalysisStep(params: {
   }
 
   try {
-    // Re-extract source strings safely in memory (never executing code)
-    const inspection = await inspectZipBufferSafely(zipBuffer, sprint.supportedLanguages);
+    // Reuse inspection from upload when available; otherwise extract source strings safely in memory
+    const inspection =
+      precomputedInspection ?? (await inspectZipBufferSafely(zipBuffer, sprint.supportedLanguages));
 
     const analysis = await analyzeSubmittedCodeStatically({
       sprint,
@@ -678,10 +699,8 @@ async function runStaticZipAnalysisStep(params: {
       codeQualityNotes: analysis.codeQualityNotes,
     };
     submission.zipLifecycleStatus = 'analyzed_pending_report';
-    await submission.save();
 
     task.status = 'submitted';
-    await task.save();
 
     assessment.status = 'in_progress';
     assessment.geminiOutagePauseInfo = null;
@@ -694,9 +713,10 @@ async function runStaticZipAnalysisStep(params: {
       generatedAt: new Date(),
     };
     assessment.lastSavedAt = new Date();
-    await assessment.save();
 
-    return hydrateAssessmentState(assessment);
+    await Promise.all([submission.save(), task.save(), assessment.save()]);
+
+    return hydrateAssessmentState(assessment, { sprint, topics });
   } catch (err) {
     if (err instanceof GeminiOutageError) {
       await pauseAssessmentOnGeminiOutage(assessment, 'zip_static_analysis', err);
@@ -762,27 +782,28 @@ export async function uploadPracticalZip(
   }
 
   const objectKey = `assessments/${String(assessment._id)}/submissions/${Date.now()}-${inspection.sha256.slice(0, 12)}.zip`;
-  await putPrivateObject(objectKey, file.buffer, 'application/zip');
-
-  const submission = await Submission.create({
-    assessmentId: assessment._id,
-    practicalTaskId: task._id,
-    studentId: student._id,
-    originalFilename: file.originalname,
-    sizeBytes: inspection.sizeBytes,
-    sha256: inspection.sha256,
-    r2ObjectKey: objectKey,
-    zipLifecycleStatus: 'uploaded_pending_analysis',
-    deletedFromR2At: null,
-    projectTreeSummary: inspection.projectTreeSummary,
-    analyzedFiles: inspection.analyzedFiles.map((f) => ({
-      path: f.path,
-      sizeBytes: f.sizeBytes,
-      truncated: f.truncated,
-    })),
-    skippedFiles: inspection.skippedFiles,
-    staticAnalysisFindings: null,
-  });
+  const [, submission] = await Promise.all([
+    putPrivateObject(objectKey, file.buffer, 'application/zip'),
+    Submission.create({
+      assessmentId: assessment._id,
+      practicalTaskId: task._id,
+      studentId: student._id,
+      originalFilename: file.originalname,
+      sizeBytes: inspection.sizeBytes,
+      sha256: inspection.sha256,
+      r2ObjectKey: objectKey,
+      zipLifecycleStatus: 'uploaded_pending_analysis',
+      deletedFromR2At: null,
+      projectTreeSummary: inspection.projectTreeSummary,
+      analyzedFiles: inspection.analyzedFiles.map((f) => ({
+        path: f.path,
+        sizeBytes: f.sizeBytes,
+        truncated: f.truncated,
+      })),
+      skippedFiles: inspection.skippedFiles,
+      staticAnalysisFindings: null,
+    }),
+  ]);
 
   return runStaticZipAnalysisStep({
     assessment,
@@ -791,6 +812,7 @@ export async function uploadPracticalZip(
     taskId: task._id as Types.ObjectId,
     submissionId: submission._id as Types.ObjectId,
     zipBuffer: file.buffer,
+    precomputedInspection: inspection,
   });
 }
 
@@ -835,7 +857,6 @@ async function runPracticalEvaluationStep(params: {
     });
 
     latestAnswer.aiMicroEvaluation = decision.microEvaluation;
-    await latestAnswer.save();
 
     assessment.topicProgress = applyTopicUpdates(
       assessment.topicProgress,
@@ -846,11 +867,12 @@ async function runPracticalEvaluationStep(params: {
     assessment.status = 'in_progress';
     assessment.lastSavedAt = new Date();
 
+    let saveTaskPromise: Promise<unknown> = Promise.resolve();
     if (decision.shouldConcludePractical) {
       assessment.stage = 'evaluating';
       assessment.currentPendingQuestion = null;
       task.status = 'evaluated';
-      await task.save();
+      saveTaskPromise = task.save();
     } else if (decision.nextQuestion) {
       const nextTopicIds = mapTopicCodesToIds(decision.nextQuestion.targetTopicCodes, topics);
       assessment.currentPendingQuestion = {
@@ -865,8 +887,8 @@ async function runPracticalEvaluationStep(params: {
       };
     }
 
-    await assessment.save();
-    return hydrateAssessmentState(assessment);
+    await Promise.all([latestAnswer.save(), saveTaskPromise, assessment.save()]);
+    return hydrateAssessmentState(assessment, { sprint, topics });
   } catch (err) {
     if (err instanceof GeminiOutageError) {
       await pauseAssessmentOnGeminiOutage(assessment, 'practical_evaluation', err);
@@ -1224,14 +1246,16 @@ export async function finalizeAssessment(student: IStudent, assessmentId: string
   }
 
   // Step 3: ONLY AFTER report DB save AND PDF storage succeed, delete ZIP files immediately
-  for (const sub of submissions) {
-    if (sub.zipLifecycleStatus !== 'deleted_after_report' && sub.r2ObjectKey) {
-      await deletePrivateObject(sub.r2ObjectKey);
-      sub.zipLifecycleStatus = 'deleted_after_report';
-      sub.deletedFromR2At = new Date();
-      await sub.save();
-    }
-  }
+  await Promise.all(
+    submissions.map(async (sub) => {
+      if (sub.zipLifecycleStatus !== 'deleted_after_report' && sub.r2ObjectKey) {
+        await deletePrivateObject(sub.r2ObjectKey);
+        sub.zipLifecycleStatus = 'deleted_after_report';
+        sub.deletedFromR2At = new Date();
+        await sub.save();
+      }
+    })
+  );
 
   // Step 4: Mark assessment completed and update student lifecycle rules idempotently
   const now = new Date();

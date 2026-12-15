@@ -7,12 +7,46 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  ApiError,
   fetchCurrentSession,
+  fetchDashboard,
+  invalidateApiCache,
   login as apiLogin,
   logout as apiLogout,
 } from '../api/client';
 import type { AuthStudentDto, AuthUserDto } from '../types/api';
+
+const AUTH_CACHE_KEY = 'mockmate_auth_cache_v1';
+
+interface CachedAuth {
+  user: AuthUserDto;
+  student: AuthStudentDto;
+}
+
+function readCachedAuth(): CachedAuth | null {
+  try {
+    const raw = sessionStorage.getItem(AUTH_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedAuth>;
+    if (parsed?.user?.id && parsed?.student?.id) {
+      return parsed as CachedAuth;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedAuth(auth: CachedAuth | null): void {
+  try {
+    if (!auth) {
+      sessionStorage.removeItem(AUTH_CACHE_KEY);
+      return;
+    }
+    sessionStorage.setItem(AUTH_CACHE_KEY, JSON.stringify(auth));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface AuthContextValue {
   user: AuthUserDto | null;
@@ -27,13 +61,17 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUserDto | null>(null);
-  const [student, setStudent] = useState<AuthStudentDto | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [initialCache] = useState<CachedAuth | null>(() => readCachedAuth());
+  const [user, setUser] = useState<AuthUserDto | null>(initialCache?.user ?? null);
+  const [student, setStudent] = useState<AuthStudentDto | null>(initialCache?.student ?? null);
+  // Only block rendering while checking session if no cached auth state exists
+  const [loading, setLoading] = useState(!initialCache);
 
   const clearLocalSession = useCallback(() => {
     setUser(null);
     setStudent(null);
+    writeCachedAuth(null);
+    invalidateApiCache();
   }, []);
 
   const refreshSession = useCallback(async () => {
@@ -41,12 +79,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await fetchCurrentSession();
       setUser(data.user);
       setStudent(data.student);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        clearLocalSession();
-      } else {
-        clearLocalSession();
-      }
+      writeCachedAuth({ user: data.user, student: data.student });
+    } catch {
+      clearLocalSession();
     } finally {
       setLoading(false);
     }
@@ -60,6 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const data = await apiLogin(bridgeonId, password);
     setUser(data.user);
     setStudent(data.student);
+    writeCachedAuth({ user: data.user, student: data.student });
+    // Warm dashboard immediately while router transitions
+    void fetchDashboard().catch(() => undefined);
   }, []);
 
   const logout = useCallback(async () => {

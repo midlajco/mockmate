@@ -12,7 +12,7 @@ import {
   User,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ApiError, fetchDashboard, startNewCycle } from '../api/client';
+import { ApiError, fetchDashboard, getCachedDashboard, startNewCycle } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import type { DashboardResponse } from '../types/api';
 
@@ -33,16 +33,18 @@ function formatDateTime(iso: string | null): string {
 export function DashboardPage() {
   const { clearLocalSession } = useAuth();
   const navigate = useNavigate();
-  const [data, setData] = useState<DashboardResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<DashboardResponse | null>(() => getCachedDashboard());
+  const [loading, setLoading] = useState(() => getCachedDashboard() === null);
   const [error, setError] = useState<string | null>(null);
   const [cycleLoading, setCycleLoading] = useState(false);
 
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
+  const loadDashboard = useCallback(async (force = false) => {
+    if (!getCachedDashboard()) {
+      setLoading(true);
+    }
     setError(null);
     try {
-      const res = await fetchDashboard();
+      const res = await fetchDashboard(force);
       setData(res);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -64,7 +66,7 @@ export function DashboardPage() {
     setError(null);
     try {
       await startNewCycle();
-      await loadDashboard();
+      await loadDashboard(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to start a new assessment cycle.');
     } finally {

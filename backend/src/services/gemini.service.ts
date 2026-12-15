@@ -102,8 +102,8 @@ export async function callGeminiStructured<T>(params: {
     } catch (err) {
       lastErr = err;
       if (attempt < maxAttempts && isTransientGeminiError(err)) {
-        const baseDelay = 1200 * Math.pow(2, attempt - 1);
-        const jitter = Math.floor(Math.random() * 500);
+        const baseDelay = 600 * Math.pow(2, attempt - 1);
+        const jitter = Math.floor(Math.random() * 250);
         await sleep(baseDelay + jitter);
         continue;
       }
@@ -267,6 +267,8 @@ export async function generateInitialTheoryQuestion(params: {
     prompt,
     responseSchema: initialQuestionSchema,
     validator: initialQuestionZod,
+    thinkingLevel: ThinkingLevel.LOW,
+    maxOutputTokens: 450,
   });
 }
 
@@ -324,6 +326,8 @@ export async function evaluateTheoryAnswerAndDecideNext(params: {
     prompt,
     responseSchema: theoryTurnSchema,
     validator: theoryTurnZod,
+    thinkingLevel: ThinkingLevel.LOW,
+    maxOutputTokens: 650,
   });
 
   // Guard invariant: if Gemini sets shouldConcludeTheory=false with null question, force follow-up or conclusion safely
@@ -600,7 +604,8 @@ export async function analyzeSubmittedCodeStatically(params: {
     prompt,
     responseSchema: staticAnalysisSchema,
     validator: staticAnalysisZod,
-    thinkingLevel: ThinkingLevel.MEDIUM,
+    thinkingLevel: ThinkingLevel.LOW,
+    maxOutputTokens: 1500,
   });
 }
 
@@ -669,6 +674,7 @@ export async function evaluatePracticalAnswerAndDecideNext(params: {
     responseSchema: practicalTurnSchema,
     validator: practicalTurnZod,
     thinkingLevel: ThinkingLevel.LOW,
+    maxOutputTokens: 650,
   });
 
   if (!result.shouldConcludePractical && !result.nextQuestion) {
@@ -882,7 +888,8 @@ export async function generateFinalEvaluationReport(params: {
     prompt,
     responseSchema: finalReportSchema,
     validator: finalReportZod,
-    thinkingLevel: ThinkingLevel.MEDIUM,
+    thinkingLevel: ThinkingLevel.LOW,
+    maxOutputTokens: 2500,
   });
 
   // Normalize weights to always sum to 100

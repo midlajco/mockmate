@@ -12,7 +12,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ApiError, fetchDashboard, startAssessment } from '../api/client';
+import { ApiError, fetchDashboard, getCachedDashboard, startAssessment } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import type { DashboardResponse } from '../types/api';
 
@@ -31,8 +31,8 @@ export function AssessmentInstructionsPage() {
   const { clearLocalSession } = useAuth();
   const navigate = useNavigate();
 
-  const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [dashboard, setDashboard] = useState<DashboardResponse | null>(() => getCachedDashboard());
+  const [loading, setLoading] = useState(() => getCachedDashboard() === null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

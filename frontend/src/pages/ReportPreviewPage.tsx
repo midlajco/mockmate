@@ -9,7 +9,12 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { ApiError, fetchReportDetail, getReportPdfDownloadUrl } from '../api/client';
+import {
+  ApiError,
+  fetchReportDetail,
+  getCachedReportDetail,
+  getReportPdfDownloadUrl,
+} from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import type { ReportDetailResponse } from '../types/api';
 
@@ -44,13 +49,23 @@ function computeOverallPercentage(report: ReportDetailResponse['report']): numbe
 export function ReportPreviewPage() {
   const { reportId } = useParams<{ reportId: string }>();
   const { clearLocalSession } = useAuth();
-  const [data, setData] = useState<ReportDetailResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<ReportDetailResponse | null>(() =>
+    reportId ? getCachedReportDetail(reportId) : null
+  );
+  const [loading, setLoading] = useState(() =>
+    reportId ? getCachedReportDetail(reportId) === null : true
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!reportId) return;
-    setLoading(true);
+    const cached = getCachedReportDetail(reportId);
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     fetchReportDetail(reportId)
       .then((res) => setData(res))
       .catch((err) => {

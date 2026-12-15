@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -21,11 +21,11 @@ import {
   endAssessmentEarly,
   fetchActiveAssessment,
   finalizeAssessment,
+  getCachedActiveAssessment,
   resumeAssessment,
   submitTheoryAnswer,
 } from '../api/client';
 import { AssessmentProgressBar } from '../components/AssessmentProgressBar';
-import { GeminiLivePanel } from '../components/GeminiLivePanel';
 import { LiveTranscriptPanel } from '../components/LiveTranscriptPanel';
 import { PracticalAssessmentPanel } from '../components/PracticalAssessmentPanel';
 import { useAuth } from '../context/AuthContext';
@@ -35,12 +35,18 @@ import {
 } from '../hooks/useVoiceInterview';
 import type { AssessmentStateResponse } from '../types/api';
 
+const GeminiLivePanel = lazy(() =>
+  import('../components/GeminiLivePanel').then((m) => ({ default: m.GeminiLivePanel }))
+);
+
 export function AssessmentSessionPage() {
   const { clearLocalSession } = useAuth();
   const navigate = useNavigate();
 
-  const [state, setState] = useState<AssessmentStateResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<AssessmentStateResponse | null>(() =>
+    getCachedActiveAssessment()
+  );
+  const [loading, setLoading] = useState(() => getCachedActiveAssessment() === null);
   const [submitting, setSubmitting] = useState(false);
   const [resuming, setResuming] = useState(false);
   const [finalizing, setFinalizing] = useState(false);
@@ -57,7 +63,9 @@ export function AssessmentSessionPage() {
   const stt = useSpeechRecognitionWithFallback();
 
   const loadActive = useCallback(async () => {
-    setLoading(true);
+    if (!getCachedActiveAssessment()) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const { active } = await fetchActiveAssessment();
@@ -446,7 +454,9 @@ export function AssessmentSessionPage() {
           {/* Left: AI Orb Interview Stage */}
           <section className="card orb-stage-card">
             {interviewMode === 'gemini_live' ? (
-              <GeminiLivePanel state={state} onStateSynced={(next) => setState(next)} />
+              <Suspense fallback={<div className="muted">Loading Gemini Live voice module...</div>}>
+                <GeminiLivePanel state={state} onStateSynced={(next) => setState(next)} />
+              </Suspense>
             ) : (
               <div
                 style={{

@@ -9,6 +9,63 @@ import type {
 } from '../types/api';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const DEFAULT_CACHE_TTL_MS = 30_000;
+
+interface CacheEntry<T> {
+  data: T;
+  fetchedAt: number;
+}
+
+const responseCache = new Map<string, CacheEntry<unknown>>();
+const inFlightGets = new Map<string, Promise<unknown>>();
+
+function getCachedValue<T>(key: string, maxAgeMs = Infinity): T | null {
+  const entry = responseCache.get(key) as CacheEntry<T> | undefined;
+  if (!entry) return null;
+  if (Date.now() - entry.fetchedAt > maxAgeMs) return null;
+  return entry.data;
+}
+
+function setCachedValue<T>(key: string, data: T): T {
+  responseCache.set(key, { data, fetchedAt: Date.now() });
+  return data;
+}
+
+export function invalidateApiCache(prefix?: string): void {
+  if (!prefix) {
+    responseCache.clear();
+    return;
+  }
+  for (const key of responseCache.keys()) {
+    if (key.startsWith(prefix)) {
+      responseCache.delete(key);
+    }
+  }
+}
+
+async function dedupedGet<T>(
+  cacheKey: string,
+  path: string,
+  options?: { force?: boolean; ttlMs?: number }
+): Promise<T> {
+  const ttlMs = options?.ttlMs ?? 0;
+  if (!options?.force && ttlMs > 0) {
+    const fresh = getCachedValue<T>(cacheKey, ttlMs);
+    if (fresh !== null) return fresh;
+  }
+
+  const existing = inFlightGets.get(cacheKey) as Promise<T> | undefined;
+  if (existing) return existing;
+
+  const req = apiRequest<T>(path)
+    .then((data) => setCachedValue(cacheKey, data))
+    .finally(() => {
+      inFlightGets.delete(cacheKey);
+    });
+
+  inFlightGets.set(cacheKey, req);
+  return req;
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -47,60 +104,124 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   return response.json() as Promise<T>;
 }
 
-export function fetchHealth(): Promise<HealthResponse> {
-  return apiRequest<HealthResponse>('/api/v1/health');
+export function getCachedHealth(): HealthResponse | null {
+  return getCachedValue<HealthResponse>('health', DEFAULT_CACHE_TTL_MS * 2);
 }
 
-export function login(bridgeonId: string, password: string): Promise<AuthSessionResponse> {
+export function fetchHealth(force = false): Promise<HealthResponse> {
+  return dedupedGet<HealthResponse>('health', '/api/v1/health', {
+    force,
+    ttlMs: force ? 0 : 10_000,
+  });
+}
+
+export async function login(bridgeonId: string, password: string): Promise<AuthSessionResponse> {
+  invalidateApiCache();
   return apiRequest<AuthSessionResponse>('/api/v1/auth/login', {
     method: 'POST',
     body: JSON.stringify({ bridgeonId, password }),
   });
 }
 
-export function logout(): Promise<{ message: string }> {
+export async function logout(): Promise<{ message: string }> {
+  invalidateApiCache();
   return apiRequest<{ message: string }>('/api/v1/auth/logout', {
     method: 'POST',
   });
 }
 
 export function fetchCurrentSession(): Promise<AuthSessionResponse> {
-  return apiRequest<AuthSessionResponse>('/api/v1/auth/me');
+  return dedupedGet<AuthSessionResponse>('auth:me', '/api/v1/auth/me', {
+    force: true,
+  });
 }
 
-export function fetchDashboard(): Promise<DashboardResponse> {
-  return apiRequest<DashboardResponse>('/api/v1/student/dashboard');
+export function getCachedDashboard(): DashboardResponse | null {
+  return getCachedValue<DashboardResponse>('dashboard');
 }
 
-export function startNewCycle(): Promise<{
+export function fetchDashboard(force = false): Promise<DashboardResponse> {
+  return dedupedGet<DashboardResponse>('dashboard', '/api/v1/student/dashboard', {
+    force,
+    ttlMs: force ? 0 : 5_000,
+  });
+}
+
+export async function startNewCycle(): Promise<{
   currentCycleNumber: number;
   attemptsUsed: number;
   attemptsRemaining: number;
 }> {
-  return apiRequest('/api/v1/student/cycles/start-new', {
+  const res = await apiRequest<{
+    currentCycleNumber: number;
+    attemptsUsed: number;
+    attemptsRemaining: number;
+  }>('/api/v1/student/cycles/start-new', {
     method: 'POST',
+  });
+  invalidateApiCache('dashboard');
+  return res;
+}
+
+export function getCachedReports(): ReportSummaryDto[] | null {
+  const res = getCachedValue<{ reports: ReportSummaryDto[] }>('reports');
+  return res ? res.reports : null;
+}
+
+export function fetchReports(force = false): Promise<{ reports: ReportSummaryDto[] }> {
+  return dedupedGet<{ reports: ReportSummaryDto[] }>('reports', '/api/v1/reports', {
+    force,
+    ttlMs: force ? 0 : 5_000,
   });
 }
 
-export function fetchReports(): Promise<{ reports: ReportSummaryDto[] }> {
-  return apiRequest<{ reports: ReportSummaryDto[] }>('/api/v1/reports');
+export function getCachedReportDetail(reportId: string): ReportDetailResponse | null {
+  return getCachedValue<ReportDetailResponse>(`report:${reportId}`);
 }
 
-export function fetchReportDetail(reportId: string): Promise<ReportDetailResponse> {
-  return apiRequest<ReportDetailResponse>(`/api/v1/reports/${encodeURIComponent(reportId)}`);
+export function fetchReportDetail(reportId: string, force = false): Promise<ReportDetailResponse> {
+  return dedupedGet<ReportDetailResponse>(
+    `report:${reportId}`,
+    `/api/v1/reports/${encodeURIComponent(reportId)}`,
+    {
+      force,
+      ttlMs: force ? 0 : DEFAULT_CACHE_TTL_MS,
+    }
+  );
 }
 
-export function fetchActiveAssessment(): Promise<{ active: AssessmentStateResponse | null }> {
-  return apiRequest<{ active: AssessmentStateResponse | null }>('/api/v1/assessments/active');
+export function getCachedActiveAssessment(): AssessmentStateResponse | null {
+  const res = getCachedValue<{ active: AssessmentStateResponse | null }>('assessment:active');
+  return res ? res.active : null;
 }
 
-export function startAssessment(): Promise<AssessmentStateResponse> {
-  return apiRequest<AssessmentStateResponse>('/api/v1/assessments/start', {
+export function fetchActiveAssessment(
+  force = false
+): Promise<{ active: AssessmentStateResponse | null }> {
+  return dedupedGet<{ active: AssessmentStateResponse | null }>(
+    'assessment:active',
+    '/api/v1/assessments/active',
+    {
+      force,
+      ttlMs: force ? 0 : 2_000,
+    }
+  );
+}
+
+function cacheActiveAssessmentState(state: AssessmentStateResponse): AssessmentStateResponse {
+  setCachedValue('assessment:active', { active: state });
+  invalidateApiCache('dashboard');
+  return state;
+}
+
+export async function startAssessment(): Promise<AssessmentStateResponse> {
+  const state = await apiRequest<AssessmentStateResponse>('/api/v1/assessments/start', {
     method: 'POST',
   });
+  return cacheActiveAssessmentState(state);
 }
 
-export function submitTheoryAnswer(
+export async function submitTheoryAnswer(
   assessmentId: string,
   payload: {
     transcriptText: string;
@@ -109,34 +230,37 @@ export function submitTheoryAnswer(
     sttFailureReason?: string;
   }
 ): Promise<AssessmentStateResponse> {
-  return apiRequest<AssessmentStateResponse>(
+  const state = await apiRequest<AssessmentStateResponse>(
     `/api/v1/assessments/${encodeURIComponent(assessmentId)}/theory/answer`,
     {
       method: 'POST',
       body: JSON.stringify(payload),
     }
   );
+  return cacheActiveAssessmentState(state);
 }
 
-export function resumeAssessment(assessmentId: string): Promise<AssessmentStateResponse> {
-  return apiRequest<AssessmentStateResponse>(
+export async function resumeAssessment(assessmentId: string): Promise<AssessmentStateResponse> {
+  const state = await apiRequest<AssessmentStateResponse>(
     `/api/v1/assessments/${encodeURIComponent(assessmentId)}/resume`,
     {
       method: 'POST',
     }
   );
+  return cacheActiveAssessmentState(state);
 }
 
-export function startPracticalStage(assessmentId: string): Promise<AssessmentStateResponse> {
-  return apiRequest<AssessmentStateResponse>(
+export async function startPracticalStage(assessmentId: string): Promise<AssessmentStateResponse> {
+  const state = await apiRequest<AssessmentStateResponse>(
     `/api/v1/assessments/${encodeURIComponent(assessmentId)}/practical/start`,
     {
       method: 'POST',
     }
   );
+  return cacheActiveAssessmentState(state);
 }
 
-export function submitPracticalAnswer(
+export async function submitPracticalAnswer(
   assessmentId: string,
   payload: {
     transcriptText: string;
@@ -145,13 +269,14 @@ export function submitPracticalAnswer(
     sttFailureReason?: string;
   }
 ): Promise<AssessmentStateResponse> {
-  return apiRequest<AssessmentStateResponse>(
+  const state = await apiRequest<AssessmentStateResponse>(
     `/api/v1/assessments/${encodeURIComponent(assessmentId)}/practical/answer`,
     {
       method: 'POST',
       body: JSON.stringify(payload),
     }
   );
+  return cacheActiveAssessmentState(state);
 }
 
 export async function uploadPracticalZip(
@@ -183,33 +308,40 @@ export async function uploadPracticalZip(
     throw new ApiError(response.status, message, code);
   }
 
-  return response.json() as Promise<AssessmentStateResponse>;
+  const state = (await response.json()) as AssessmentStateResponse;
+  return cacheActiveAssessmentState(state);
 }
 
-export function finalizeAssessment(assessmentId: string): Promise<{
+export async function finalizeAssessment(assessmentId: string): Promise<{
   reportId: string;
   preliminaryResult: 'PASS' | 'FAIL';
   state: AssessmentStateResponse;
 }> {
-  return apiRequest(
-    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/finalize`,
-    {
-      method: 'POST',
-    }
-  );
+  const res = await apiRequest<{
+    reportId: string;
+    preliminaryResult: 'PASS' | 'FAIL';
+    state: AssessmentStateResponse;
+  }>(`/api/v1/assessments/${encodeURIComponent(assessmentId)}/finalize`, {
+    method: 'POST',
+  });
+  invalidateApiCache();
+  return res;
 }
 
-export function endAssessmentEarly(assessmentId: string): Promise<{
+export async function endAssessmentEarly(assessmentId: string): Promise<{
   reportId: string;
   preliminaryResult: 'PASS' | 'FAIL';
   state: AssessmentStateResponse;
 }> {
-  return apiRequest(
-    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/end-early`,
-    {
-      method: 'POST',
-    }
-  );
+  const res = await apiRequest<{
+    reportId: string;
+    preliminaryResult: 'PASS' | 'FAIL';
+    state: AssessmentStateResponse;
+  }>(`/api/v1/assessments/${encodeURIComponent(assessmentId)}/end-early`, {
+    method: 'POST',
+  });
+  invalidateApiCache();
+  return res;
 }
 
 export function getReportPdfDownloadUrl(reportId: string): string {
@@ -229,7 +361,7 @@ export function requestLiveToken(assessmentId: string): Promise<{
   );
 }
 
-export function saveLiveTurn(
+export async function saveLiveTurn(
   assessmentId: string,
   payload: {
     questionText?: string;
@@ -244,11 +376,24 @@ export function saveLiveTurn(
     }[];
   }
 ): Promise<AssessmentStateResponse> {
-  return apiRequest<AssessmentStateResponse>(
+  const state = await apiRequest<AssessmentStateResponse>(
     `/api/v1/assessments/${encodeURIComponent(assessmentId)}/live-turn`,
     {
       method: 'POST',
       body: JSON.stringify(payload),
     }
   );
+  return cacheActiveAssessmentState(state);
+}
+
+export function prefetchRouteData(path: string): void {
+  if (path === '/dashboard' || path === '/history' || path === '/assessment/instructions') {
+    void fetchDashboard().catch(() => undefined);
+  } else if (path === '/reports') {
+    void fetchReports().catch(() => undefined);
+  } else if (path === '/system') {
+    void fetchHealth().catch(() => undefined);
+  } else if (path === '/assessment/session') {
+    void fetchActiveAssessment().catch(() => undefined);
+  }
 }

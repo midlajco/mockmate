@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { preloadRoute } from '../routes/routeLoaders';
 import { MockMateLogo } from './MockMateLogo';
 
 function getInitials(name: string): string {
@@ -70,6 +71,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink
               to="/dashboard"
               className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
+              onMouseEnter={() => preloadRoute('/dashboard')}
+              onFocus={() => preloadRoute('/dashboard')}
               onClick={() => setMobileOpen(false)}
             >
               <LayoutGrid size={17} />
@@ -79,6 +82,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink
               to="/assessment/instructions"
               className={() => `sidebar-link${isAssessmentPath ? ' active' : ''}`}
+              onMouseEnter={() => preloadRoute('/assessment/instructions')}
+              onFocus={() => preloadRoute('/assessment/instructions')}
               onClick={() => setMobileOpen(false)}
             >
               <ClipboardCheck size={17} />
@@ -88,6 +93,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink
               to="/reports"
               className={() => `sidebar-link${isReportsPath ? ' active' : ''}`}
+              onMouseEnter={() => preloadRoute('/reports')}
+              onFocus={() => preloadRoute('/reports')}
               onClick={() => setMobileOpen(false)}
             >
               <FileText size={17} />
@@ -97,6 +104,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink
               to="/history"
               className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
+              onMouseEnter={() => preloadRoute('/history')}
+              onFocus={() => preloadRoute('/history')}
               onClick={() => setMobileOpen(false)}
             >
               <History size={17} />
@@ -106,6 +115,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink
               to="/system"
               className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
+              onMouseEnter={() => preloadRoute('/system')}
+              onFocus={() => preloadRoute('/system')}
               onClick={() => setMobileOpen(false)}
             >
               <HelpCircle size={17} />

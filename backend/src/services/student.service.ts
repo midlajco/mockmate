@@ -43,30 +43,29 @@ export async function getStudentDashboardData(studentInput: IStudent) {
   const student = await reconcileManualMentorUpdate(studentInput);
   const now = new Date();
 
-  const sprint = await Sprint.findById(student.currentSprintId).lean();
-  if (!sprint) {
-    throw new HttpError(404, 'Assigned sprint was not found.', 'SPRINT_NOT_FOUND');
-  }
-
-  const topics = await Topic.find({ sprintId: sprint._id })
-    .sort({ order: 1 })
-    .lean();
-
-  const [assessments, reports, activeAssessment] = await Promise.all([
+  const [sprint, topics, assessments, reports] = await Promise.all([
+    Sprint.findById(student.currentSprintId).lean(),
+    Topic.find({ sprintId: student.currentSprintId }).sort({ order: 1 }).lean(),
     Assessment.find({ studentId: student._id })
       .populate('sprintId', 'title code')
       .sort({ createdAt: -1 })
       .lean(),
     Report.find({ studentId: student._id })
-      .sort({ createdAt: -1 })
-      .lean(),
-    Assessment.findOne({
-      studentId: student._id,
-      status: { $in: ['in_progress', 'failed_outage_paused'] },
-    })
+      .select(
+        'assessmentId sprintId sprintTitleSnapshot cycleNumber attemptNumber preliminaryResult preliminaryDisclosure overallSummary revisionRecommendations pdfR2Key createdAt'
+      )
       .sort({ createdAt: -1 })
       .lean(),
   ]);
+
+  if (!sprint) {
+    throw new HttpError(404, 'Assigned sprint was not found.', 'SPRINT_NOT_FOUND');
+  }
+
+  const activeAssessment =
+    assessments.find(
+      (a) => a.status === 'in_progress' || a.status === 'failed_outage_paused'
+    ) ?? null;
 
   const reportByAssessmentId = new Map(
     reports.map((r) => [String(r.assessmentId), r])

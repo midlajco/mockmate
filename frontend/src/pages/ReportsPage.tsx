@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Download, FileText, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ApiError, fetchReports, getReportPdfDownloadUrl } from '../api/client';
+import { ApiError, fetchReports, getCachedReports, getReportPdfDownloadUrl } from '../api/client';
 import { PreliminaryResultBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import type { ReportSummaryDto } from '../types/api';
 
 export function ReportsPage() {
   const { clearLocalSession } = useAuth();
-  const [reports, setReports] = useState<ReportSummaryDto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [reports, setReports] = useState<ReportSummaryDto[]>(() => getCachedReports() ?? []);
+  const [loading, setLoading] = useState(() => getCachedReports() === null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

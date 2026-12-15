@@ -273,10 +273,7 @@ export function useGeminiLiveSession(params: {
     setStatus('connecting');
 
     try {
-      const tokenData = await requestLiveToken(assessmentId);
-      setActiveVoiceName(tokenData.voiceName);
-
-      // Prepare playback AudioContext on user gesture
+      // Prepare playback AudioContext on user gesture synchronously before async calls
       let playCtx: AudioContext;
       try {
         playCtx = new AudioContext({ sampleRate: 24000 });
@@ -284,27 +281,37 @@ export function useGeminiLiveSession(params: {
         playCtx = new AudioContext();
       }
       playContextRef.current = playCtx;
-      if (playCtx.state === 'suspended') {
-        await playCtx.resume();
-      }
 
-      // Attempt mic capture (if blocked/unavailable, continue in live typed-input + Gemini audio mode)
-      let micStream: MediaStream | null = null;
-      try {
-        micStream = await navigator.mediaDevices.getUserMedia({
+      // Run token request, AudioContext resume, and microphone capture in parallel
+      const micPromise = navigator.mediaDevices
+        .getUserMedia({
           audio: {
             channelCount: 1,
             echoCancellation: true,
             noiseSuppression: true,
             autoGainControl: true,
           },
-        });
+        })
+        .then((stream) => ({ ok: true as const, stream }))
+        .catch((micErr) => ({ ok: false as const, micErr }));
+
+      const [tokenData, , micResult] = await Promise.all([
+        requestLiveToken(assessmentId),
+        playCtx.state === 'suspended' ? playCtx.resume() : Promise.resolve(),
+        micPromise,
+      ]);
+
+      setActiveVoiceName(tokenData.voiceName);
+
+      let micStream: MediaStream | null = null;
+      if (micResult.ok) {
+        micStream = micResult.stream;
         setMicFallbackOnly(false);
-      } catch (micErr) {
+      } else {
         setMicFallbackOnly(true);
         setLiveError(
           `Microphone unavailable (${
-            micErr instanceof Error ? micErr.message : 'permission denied'
+            micResult.micErr instanceof Error ? micResult.micErr.message : 'permission denied'
           }). You can hear Gemini Live and type your answers below with zero penalty.`
         );
       }

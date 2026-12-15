@@ -155,7 +155,20 @@ export async function loginStudentWithBridgeonId(
     throw new HttpError(401, 'Invalid Bridgeon ID or password.', 'INVALID_CREDENTIALS');
   }
 
-  const student = await Student.findOne({ userId: user._id });
+  // Clear failed attempt state and revoke prior sessions concurrently with loading student profile
+  const [, student] = await Promise.all([
+    Promise.all([
+      user.failedLoginAttempts > 0 || user.loginCooldownUntil !== null
+        ? User.updateOne(
+            { _id: user._id },
+            { $set: { failedLoginAttempts: 0, loginCooldownUntil: null } }
+          )
+        : Promise.resolve(),
+      Session.updateMany({ userId: user._id, revokedAt: null }, { $set: { revokedAt: now } }),
+    ]),
+    Student.findOne({ userId: user._id }),
+  ]);
+
   if (!student) {
     throw new HttpError(
       404,
@@ -163,19 +176,6 @@ export async function loginStudentWithBridgeonId(
       'STUDENT_PROFILE_MISSING'
     );
   }
-
-  // Clear failed attempt state on success
-  if (user.failedLoginAttempts > 0 || user.loginCooldownUntil !== null) {
-    user.failedLoginAttempts = 0;
-    user.loginCooldownUntil = null;
-    await user.save();
-  }
-
-  // Enforce single active session per student: revoke all prior unrevoked sessions
-  await Session.updateMany(
-    { userId: user._id, revokedAt: null },
-    { $set: { revokedAt: now } }
-  );
 
   const rawToken = crypto.randomBytes(32).toString('hex');
   const tokenHash = hashSessionToken(rawToken, sessionSecret);
@@ -235,7 +235,7 @@ export async function validateAndRefreshSession(
     tokenHash,
     revokedAt: null,
     expiresAt: { $gt: now },
-  });
+  }).lean();
 
   if (!session) {
     return null;
@@ -244,19 +244,21 @@ export async function validateAndRefreshSession(
   const maxLifetimeMs = env.SESSION_TTL_HOURS * 60 * 60 * 1000;
   const absoluteCap = new Date(session.createdAt.getTime() + maxLifetimeMs);
   if (absoluteCap <= now) {
-    session.revokedAt = now;
-    await session.save();
+    await Session.updateOne({ _id: session._id }, { $set: { revokedAt: now } });
     return null;
   }
 
-  const user = await User.findById(session.userId);
+  // Fetch user and student in parallel (cuts auth DB round-trips from 3 sequential to 2)
+  const [user, student] = await Promise.all([
+    User.findById(session.userId),
+    Student.findOne({ userId: session.userId }),
+  ]);
+
   if (!user || user.status !== 'active') {
-    session.revokedAt = now;
-    await session.save();
+    await Session.updateOne({ _id: session._id }, { $set: { revokedAt: now } });
     return null;
   }
 
-  const student = await Student.findOne({ userId: user._id });
   if (!student) {
     return null;
   }
@@ -266,9 +268,11 @@ export async function validateAndRefreshSession(
   if (timeSinceLastActivity >= SLIDING_UPDATE_THROTTLE_MS) {
     const idleMs = env.SESSION_IDLE_TIMEOUT_MINUTES * 60 * 1000;
     const candidateExpiry = new Date(now.getTime() + idleMs);
-    session.lastActivityAt = now;
-    session.expiresAt = candidateExpiry < absoluteCap ? candidateExpiry : absoluteCap;
-    await session.save();
+    const nextExpiry = candidateExpiry < absoluteCap ? candidateExpiry : absoluteCap;
+    await Session.updateOne(
+      { _id: session._id },
+      { $set: { lastActivityAt: now, expiresAt: nextExpiry } }
+    );
   }
 
   return {

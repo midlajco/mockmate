@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Download, FileText, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ApiError, fetchDashboard, getReportPdfDownloadUrl } from '../api/client';
+import { ApiError, fetchDashboard, getCachedDashboard, getReportPdfDownloadUrl } from '../api/client';
 import { PreliminaryResultBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import type { DashboardResponse } from '../types/api';
 
 export function HistoryPage() {
   const { clearLocalSession } = useAuth();
-  const [data, setData] = useState<DashboardResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<DashboardResponse | null>(() => getCachedDashboard());
+  const [loading, setLoading] = useState(() => getCachedDashboard() === null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
