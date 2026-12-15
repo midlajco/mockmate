@@ -1,0 +1,198 @@
+{
+  "code": "mongodb-auth-real-apis",
+  "order": 1,
+  "title": "MONGODB + AUTH + REAL APIS",
+  "description": "Backend engineering assessment covering MVC architecture, input validation, MongoDB & Mongoose modeling, Express CRUD, querying & aggregation pipelines, document relationships, and Bcrypt/JWT authentication with role-based access control.",
+  "targetDurationMinutes": 70,
+  "supportedLanguages": ["javascript", "typescript"],
+  "isActive": true,
+  "version": 1,
+  "topics": [
+    {
+      "order": 1,
+      "code": "mvc-validation-mongodb-intro",
+      "title": "MVC Structure + Input Validation + MongoDB Introduction",
+      "learningObjectives": [
+        "Separate concerns cleanly across Routes, Controllers, Services, and Models in an Express backend.",
+        "Validate request bodies, query params, and route params at API boundaries before database operations.",
+        "Explain MongoDB document-oriented storage, BSON types, collections, and tradeoffs versus relational schemas."
+      ],
+      "keyConcepts": [
+        "Model-View-Controller separation in REST APIs",
+        "Schema-based input validation and sanitization",
+        "HTTP status codes and centralized error handling",
+        "Documents, Collections, ObjectId, and BSON"
+      ],
+      "practicalExpectations": [
+        "Organize Express routes, controllers, and models into dedicated modules without business logic leaked into route files.",
+        "Reject malformed payloads with clear 400-level validation responses."
+      ],
+      "revisionResources": [
+        {
+          "title": "MVC & Boundary Validation Review",
+          "summary": "Review how controllers delegate business logic and why input validation happens before Mongoose queries.",
+          "focusPoints": [
+            "Controller vs. Service vs. Model responsibilities",
+            "Validating required fields, types, and ObjectId formats",
+            "Why NoSQL document modeling differs from normalized SQL tables"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "code": "mongoose-schema-model",
+      "title": "Mongoose + Schema + Model",
+      "learningObjectives": [
+        "Define Mongoose schemas with explicit types, constraints, defaults, enums, and indexes.",
+        "Differentiate between a Mongoose Schema, a compiled Model, and a hydrated Document.",
+        "Use schema validation, middleware hooks, and timestamps appropriately."
+      ],
+      "keyConcepts": [
+        "Schema definitions and built-in validators",
+        "Custom validators and unique indexes",
+        "Schema options (timestamps, strict mode)",
+        "Pre/post hooks and instance vs. static methods"
+      ],
+      "practicalExpectations": [
+        "Model entities with proper Mongoose constraints, enums, and unique indexes.",
+        "Avoid storing unbounded arrays or unvalidated mixed types where structure is known."
+      ],
+      "revisionResources": [
+        {
+          "title": "Mongoose Modeling Fundamentals",
+          "summary": "Practice designing strict schemas and understanding validation execution paths.",
+          "focusPoints": [
+            "When Mongoose validators run (save vs. findByIdAndUpdate with runValidators)",
+            "Indexing fields used in frequent lookups",
+            "Schema vs. Model lifecycle"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "code": "express-mongodb-crud",
+      "title": "Express + MongoDB CRUD",
+      "learningObjectives": [
+        "Implement Create, Read, Update, and Delete endpoints backed by Mongoose.",
+        "Handle invalid ObjectIds, missing records (404), duplicate key errors (11000), and partial updates safely.",
+        "Prevent mass-assignment vulnerabilities when updating documents."
+      ],
+      "keyConcepts": [
+        "RESTful endpoint semantics (POST, GET, PATCH/PUT, DELETE)",
+        "Whitelist-based update payloads vs. raw req.body spreading",
+        "lean() queries, projections, and pagination",
+        "Async error propagation in Express"
+      ],
+      "practicalExpectations": [
+        "Build CRUD endpoints with proper status codes (201, 200, 400, 404, 409).",
+        "Explicitly pick allowed fields during updates instead of passing req.body directly to update queries."
+      ],
+      "revisionResources": [
+        {
+          "title": "Safe CRUD Patterns in Express",
+          "summary": "Understand how to prevent mass assignment and handle MongoDB error codes cleanly.",
+          "focusPoints": [
+            "Using findByIdAndUpdate({ new: true, runValidators: true })",
+            "Handling E11000 duplicate key errors",
+            "Server-side pagination with limit and skip"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "code": "querying-aggregation-pipeline",
+      "title": "Querying + Aggregation Pipeline",
+      "learningObjectives": [
+        "Construct MongoDB filter queries with comparison, logical, and array operators.",
+        "Build multi-stage aggregation pipelines using $match, $group, $project, $sort, $unwind, and $lookup.",
+        "Reason about pipeline stage ordering for query performance and index usage."
+      ],
+      "keyConcepts": [
+        "Filter operators ($in, $gte, $lte, $or, $regex)",
+        "Aggregation stages ($match, $group, $sort, $project, $unwind, $lookup)",
+        "Filtering early with $match before grouping/joining",
+        "Sorting, cursor pagination, and projection"
+      ],
+      "practicalExpectations": [
+        "Write an aggregation pipeline to compute grouped summaries or filtered analytics without pulling entire collections into Node memory.",
+        "Place $match and $limit stages efficiently."
+      ],
+      "revisionResources": [
+        {
+          "title": "Aggregation Pipeline Mastery",
+          "summary": "Focus on stage-by-stage data transformation and performance implications.",
+          "focusPoints": [
+            "Difference between find() projections and $project",
+            "Accumulators ($sum, $avg, $push, $count) inside $group",
+            "Why $match should precede $group and $lookup"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "code": "relationships-populate",
+      "title": "Relationships + Populate",
+      "learningObjectives": [
+        "Decide between embedding subdocuments and referencing separate collections via ObjectId.",
+        "Use Mongoose populate() with field selection and nested population safely.",
+        "Identify N+1 or over-fetching pitfalls and handle dangling references."
+      ],
+      "keyConcepts": [
+        "One-to-One, One-to-Many, Many-to-Many data modeling in MongoDB",
+        "Embedding vs. Referencing (ref)",
+        "Mongoose populate() with select projections",
+        "Data consistency when referenced documents change or are deleted"
+      ],
+      "practicalExpectations": [
+        "Model relational references with ref and populate only required non-sensitive fields.",
+        "Justify embedding versus referencing based on cardinality and access patterns."
+      ],
+      "revisionResources": [
+        {
+          "title": "Data Modeling: Embed vs. Reference",
+          "summary": "Review cardinality rules and safe use of populate().",
+          "focusPoints": [
+            "16 MB BSON document limit and unbounded array anti-pattern",
+            "Excluding sensitive fields like passwordHash in populate select",
+            "Comparing populate() vs. $lookup"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 6,
+      "code": "auth-bcrypt-jwt-rbac",
+      "title": "Auth – Bcrypt + JWT + Role-Based Access",
+      "learningObjectives": [
+        "Hash passwords securely using Bcrypt with appropriate salt rounds and never store or return plaintext passwords.",
+        "Issue, verify, and expire JWTs (or session tokens) with secure authentication middleware.",
+        "Enforce authentication vs. authorization (RBAC and resource ownership checks) on protected endpoints."
+      ],
+      "keyConcepts": [
+        "Password hashing vs. encryption (Bcrypt salt + cost factor)",
+        "Authentication (401) vs. Authorization (403)",
+        "JWT structure, signing secrets, expiration, and stateless tradeoffs",
+        "Role-Based Access Control middleware and ownership verification"
+      ],
+      "practicalExpectations": [
+        "Implement register/login hashing flow, auth verification middleware, and role-guard middleware.",
+        "Verify both user role AND resource ownership where applicable, and strip passwordHash from all responses."
+      ],
+      "revisionResources": [
+        {
+          "title": "Backend Auth & RBAC Checklist",
+          "summary": "Ensure clear separation between identity verification and role/ownership enforcement.",
+          "focusPoints": [
+            "Why Bcrypt is preferred over fast hashes like SHA-256 for passwords",
+            "Handling expired or tampered tokens safely",
+            "Preventing IDOR (Insecure Direct Object Reference) alongside RBAC"
+          ]
+        }
+      ]
+    }
+  ]
+}

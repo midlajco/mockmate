@@ -1,0 +1,78 @@
+import type { NextFunction, Request, Response } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { getDatabaseConnectionState } from '../config/database.js';
+import { getEnv } from '../config/env.js';
+import type { IStudent, IUser } from '../models/index.js';
+import {
+  clearSessionCookie,
+  HttpError,
+  SESSION_COOKIE_NAME,
+  validateAndRefreshSession,
+} from '../services/auth.service.js';
+
+export interface AuthenticatedRequest extends Request {
+  auth?: {
+    user: IUser;
+    student: IStudent;
+    sessionId: string;
+  };
+}
+
+export function createLoginRateLimiter() {
+  const env = getEnv();
+  return rateLimit({
+    windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
+    max: Math.max(env.AUTH_RATE_LIMIT_MAX_ATTEMPTS * 3, 15),
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: 'Too many login requests from this network. Please wait and try again.',
+    },
+  });
+}
+
+export function requireDatabaseConnected(
+  _req: Request,
+  _res: Response,
+  next: NextFunction
+): void {
+  if (getDatabaseConnectionState() !== 'connected') {
+    next(
+      new HttpError(
+        503,
+        'Database service is currently unavailable. Please try again shortly.',
+        'DATABASE_UNAVAILABLE'
+      )
+    );
+    return;
+  }
+  next();
+}
+
+export async function requireAuthenticatedStudent(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const rawToken = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+    if (!rawToken) {
+      throw new HttpError(401, 'Authentication required.', 'UNAUTHORIZED');
+    }
+
+    const context = await validateAndRefreshSession(rawToken);
+    if (!context) {
+      clearSessionCookie(res);
+      throw new HttpError(
+        401,
+        'Your session has expired or was signed in on another device.',
+        'SESSION_INVALID'
+      );
+    }
+
+    req.auth = context;
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
