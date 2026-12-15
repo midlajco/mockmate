@@ -532,7 +532,7 @@ export async function generatePracticalTask(params: {
     responseSchema: practicalTaskSchema,
     validator: practicalTaskZod,
     thinkingLevel: ThinkingLevel.LOW,
-    maxOutputTokens: 4096,
+    maxOutputTokens: 900,
     temperature: 0.3,
   });
 
