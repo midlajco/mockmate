@@ -25,6 +25,7 @@ export interface AuthUserDto {
   id: string;
   bridgeonId: string;
   role: string;
+  isDeveloper?: boolean;
 }
 
 export interface AuthStudentDto {
@@ -294,4 +295,61 @@ export interface AssessmentStateResponse {
       codeQualityNotes: string[];
     } | null;
   }[];
+}
+
+export interface DeveloperTopicUploadInput {
+  order?: number;
+  code?: string;
+  title: string;
+  learningObjectives?: string[];
+  keyConcepts?: string[];
+  practicalExpectations?: string[];
+  revisionResources?: RevisionResourceDto[];
+}
+
+export interface DeveloperSprintDto {
+  id: string;
+  code: string;
+  order: number;
+  title: string;
+  description: string;
+  targetDurationMinutes: number;
+  supportedLanguages: string[];
+  isActive: boolean;
+  version: number;
+  topicsCount: number;
+  topics: SprintTopicDto[];
+}
+
+export interface DeveloperSprintsResponse {
+  currentSprintId: string;
+  studentStatus: {
+    sprintCompletionStatus: string;
+    currentCycleNumber: number;
+    attemptsUsedInCycle: number;
+    mentorReviewStatus: string;
+    activeAssessmentId: string | null;
+    activeAssessmentStage: string | null;
+  };
+  sprints: DeveloperSprintDto[];
+}
+
+export interface CreateSprintPayload {
+  code: string;
+  order?: number;
+  title: string;
+  description: string;
+  targetDurationMinutes?: number;
+  supportedLanguages?: string[];
+  isActive?: boolean;
+}
+
+export interface ImportSprintJsonPayload {
+  sprint: CreateSprintPayload & {
+    version?: number;
+    topics: DeveloperTopicUploadInput[];
+  };
+  mode: 'upsert' | 'replace';
+  selectAfterImport: boolean;
+  resetProgress: boolean;
 }

@@ -15,6 +15,7 @@ export interface AuthenticatedRequest extends Request {
     user: IUser;
     student: IStudent;
     sessionId: string;
+    isDeveloper: boolean;
   };
 }
 
@@ -75,4 +76,22 @@ export async function requireAuthenticatedStudent(
   } catch (err) {
     next(err);
   }
+}
+
+export function requireDeveloperAccess(
+  req: AuthenticatedRequest,
+  _res: Response,
+  next: NextFunction
+): void {
+  if (!req.auth?.isDeveloper) {
+    next(
+      new HttpError(
+        403,
+        'Developer privileges are required for this action.',
+        'FORBIDDEN_DEVELOPER_ONLY'
+      )
+    );
+    return;
+  }
+  next();
 }

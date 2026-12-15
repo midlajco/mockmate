@@ -209,6 +209,7 @@ export async function hydrateAssessmentState(
 export async function getActiveAssessmentForStudent(student: IStudent) {
   const existing = await Assessment.findOne({
     studentId: student._id,
+    sprintId: student.currentSprintId,
     status: { $in: ['in_progress', 'failed_outage_paused'] },
   }).sort({ createdAt: -1 });
 
@@ -243,6 +244,7 @@ export async function startOrResumeAssessment(studentInput: IStudent) {
 
   const existing = await Assessment.findOne({
     studentId: student._id,
+    sprintId: student.currentSprintId,
     status: { $in: ['in_progress', 'failed_outage_paused'] },
   }).sort({ createdAt: -1 });
 
@@ -293,7 +295,11 @@ export async function startOrResumeAssessment(studentInput: IStudent) {
     throw new HttpError(404, 'Assigned sprint not found.', 'SPRINT_NOT_FOUND');
   }
   if (topics.length === 0) {
-    throw new HttpError(500, 'Current sprint has no imported topics.', 'TOPICS_MISSING');
+    throw new HttpError(
+      400,
+      'Current sprint has no imported topics yet. Upload topics before starting an assessment.',
+      'TOPICS_MISSING'
+    );
   }
 
   let initialQ;

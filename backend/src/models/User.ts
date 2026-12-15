@@ -1,6 +1,6 @@
 import mongoose, { Schema, type Document, type Model } from 'mongoose';
 
-export type UserRole = 'student' | 'staff';
+export type UserRole = 'student' | 'staff' | 'developer';
 export type AuthProvider = 'local' | 'lms_future';
 export type UserAccountStatus = 'active' | 'archived';
 
@@ -33,7 +33,7 @@ const userSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ['student', 'staff'],
+      enum: ['student', 'staff', 'developer'],
       default: 'student',
       required: true,
     },

@@ -12,6 +12,7 @@ const ReportsPage = lazy(routeLoaders.reports);
 const ReportPreviewPage = lazy(routeLoaders.reportDetail);
 const HistoryPage = lazy(routeLoaders.history);
 const SystemReadinessPage = lazy(routeLoaders.system);
+const DeveloperPage = lazy(routeLoaders.developer);
 
 function RouteLoadingFallback() {
   return (
@@ -97,6 +98,14 @@ export function App() {
                 element={
                   <ProtectedRoute>
                     <HistoryPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/developer"
+                element={
+                  <ProtectedRoute>
+                    <DeveloperPage />
                   </ProtectedRoute>
                 }
               />

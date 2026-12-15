@@ -6,6 +6,7 @@ import { ensureDatabaseConnected, getDatabaseConnectionState } from './config/da
 import { getEnv, getExternalReadiness } from './config/env.js';
 import { createAssessmentRouter } from './routes/assessment.routes.js';
 import { createAuthRouter } from './routes/auth.routes.js';
+import { createDeveloperRouter } from './routes/developer.routes.js';
 import { createReportRouter } from './routes/report.routes.js';
 import { createStudentRouter } from './routes/student.routes.js';
 import { HttpError } from './services/auth.service.js';
@@ -87,6 +88,7 @@ export function createApp(): express.Express {
   app.use('/api/v1/student', createStudentRouter());
   app.use('/api/v1/assessments', createAssessmentRouter());
   app.use('/api/v1/reports', createReportRouter());
+  app.use('/api/v1/developer', createDeveloperRouter());
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: 'Route not found' });

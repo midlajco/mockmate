@@ -57,6 +57,9 @@ const rawEnvSchema = z.object({
   R2_ACCESS_KEY_ID: z.string().trim().optional(),
   R2_SECRET_ACCESS_KEY: z.string().trim().optional(),
   R2_BUCKET_NAME: z.string().trim().optional(),
+
+  DEVELOPER_ACCESS_KEY: z.string().trim().optional(),
+  DEVELOPER_BRIDGEON_IDS: z.string().trim().default(''),
 });
 
 export type AppEnv = z.infer<typeof rawEnvSchema>;
@@ -87,6 +90,14 @@ function isValidGcpJson(raw: string | undefined): boolean {
   } catch {
     return false;
   }
+}
+
+export function getDeveloperBridgeonIds(env: AppEnv = getEnv()): Set<string> {
+  return new Set(
+    env.DEVELOPER_BRIDGEON_IDS.split(',')
+      .map((id) => id.trim().toUpperCase())
+      .filter(Boolean)
+  );
 }
 
 export function getEnv(): AppEnv {

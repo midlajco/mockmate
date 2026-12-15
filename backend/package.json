@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "import:sprints": "tsx src/scripts/import-sprints.ts",
-    "seed:students": "tsx src/scripts/seed-students.ts"
+    "seed:students": "tsx src/scripts/seed-students.ts",
+    "seed:developer": "tsx src/scripts/seed-developer.ts"
   },
   "engines": {
     "node": ">=22.0.0"

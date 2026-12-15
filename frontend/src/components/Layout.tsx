@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   ClipboardCheck,
+  Code2,
   FileText,
   HelpCircle,
   History,
@@ -21,7 +22,7 @@ function getInitials(name: string): string {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { student, logout } = useAuth();
+  const { user, student, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -122,6 +123,19 @@ export function Layout({ children }: { children: ReactNode }) {
               <HelpCircle size={17} />
               <span>Help</span>
             </NavLink>
+
+            {user?.isDeveloper && (
+              <NavLink
+                to="/developer"
+                className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
+                onMouseEnter={() => preloadRoute('/developer')}
+                onFocus={() => preloadRoute('/developer')}
+                onClick={() => setMobileOpen(false)}
+              >
+                <Code2 size={17} />
+                <span>Developer</span>
+              </NavLink>
+            )}
           </nav>
         </div>
 

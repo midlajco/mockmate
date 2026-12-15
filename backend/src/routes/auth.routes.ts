@@ -88,12 +88,13 @@ export function createAuthRouter(): Router {
     requireDatabaseConnected,
     requireAuthenticatedStudent,
     (req: AuthenticatedRequest, res: Response) => {
-      const { user, student } = req.auth!;
+      const { user, student, isDeveloper } = req.auth!;
       res.status(200).json({
         user: {
           id: String(user._id),
           bridgeonId: user.bridgeonId,
           role: user.role,
+          isDeveloper,
         },
         student: {
           id: String(student._id),

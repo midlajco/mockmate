@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import type { CookieOptions, Response } from 'express';
-import { getEnv } from '../config/env.js';
+import { getDeveloperBridgeonIds, getEnv } from '../config/env.js';
 import { Session, Student, User, type IStudent, type IUser } from '../models/index.js';
 
 export const SESSION_COOKIE_NAME = 'mockmate_sid';
@@ -74,6 +74,7 @@ export interface LoginResult {
     id: string;
     bridgeonId: string;
     role: string;
+    isDeveloper: boolean;
   };
   student: {
     id: string;
@@ -105,10 +106,10 @@ export async function loginStudentWithBridgeonId(
     );
   }
 
-  if (user.role !== 'student') {
+  if (user.role !== 'student' && user.role !== 'developer') {
     throw new HttpError(
       403,
-      'Only student accounts can access this portal.',
+      'Only student or developer accounts can access this portal.',
       'FORBIDDEN_ROLE'
     );
   }
@@ -185,6 +186,8 @@ export async function loginStudentWithBridgeonId(
   const initialExpiryMs = Math.min(idleMs, maxLifetimeMs);
   const expiresAt = new Date(now.getTime() + initialExpiryMs);
 
+  const isDeveloper = isDeveloperUser(user, false);
+
   await Session.create({
     userId: user._id,
     tokenHash,
@@ -192,6 +195,7 @@ export async function loginStudentWithBridgeonId(
     expiresAt,
     lastActivityAt: now,
     userAgentHash: hashUserAgent(userAgent),
+    developerUnlocked: false,
   });
 
   return {
@@ -202,6 +206,7 @@ export async function loginStudentWithBridgeonId(
       id: String(user._id),
       bridgeonId: user.bridgeonId,
       role: user.role,
+      isDeveloper,
     },
     student: {
       id: String(student._id),
@@ -212,10 +217,22 @@ export async function loginStudentWithBridgeonId(
   };
 }
 
+export function isDeveloperUser(
+  user: Pick<IUser, 'role' | 'bridgeonId'>,
+  sessionDeveloperUnlocked = false
+): boolean {
+  if (user.role === 'developer' || sessionDeveloperUnlocked) {
+    return true;
+  }
+  const allowedIds = getDeveloperBridgeonIds();
+  return allowedIds.has(user.bridgeonId.toUpperCase());
+}
+
 export interface AuthenticatedContext {
   user: IUser;
   student: IStudent;
   sessionId: string;
+  isDeveloper: boolean;
 }
 
 const SLIDING_UPDATE_THROTTLE_MS = 5 * 60 * 1000;
@@ -279,7 +296,47 @@ export async function validateAndRefreshSession(
     user,
     student,
     sessionId: String(session._id),
+    isDeveloper: isDeveloperUser(user, Boolean(session.developerUnlocked)),
   };
+}
+
+function sha256Buffer(value: string): Buffer {
+  return crypto.createHash('sha256').update(value).digest();
+}
+
+export async function unlockDeveloperSession(
+  sessionId: string,
+  user: IUser,
+  providedKey: string
+): Promise<boolean> {
+  if (isDeveloperUser(user, false)) {
+    return true;
+  }
+
+  const env = getEnv();
+  if (!env.DEVELOPER_ACCESS_KEY) {
+    throw new HttpError(
+      503,
+      'Developer access key is not configured on the server (set DEVELOPER_ACCESS_KEY or assign developer role).',
+      'DEVELOPER_KEY_NOT_CONFIGURED'
+    );
+  }
+
+  const trimmed = providedKey.trim();
+  const isValid =
+    trimmed.length > 0 &&
+    crypto.timingSafeEqual(sha256Buffer(trimmed), sha256Buffer(env.DEVELOPER_ACCESS_KEY));
+
+  if (!isValid) {
+    throw new HttpError(403, 'Invalid developer access key.', 'INVALID_DEVELOPER_KEY');
+  }
+
+  await Session.updateOne({ _id: sessionId }, { $set: { developerUnlocked: true } });
+  return true;
+}
+
+export async function lockDeveloperSession(sessionId: string): Promise<void> {
+  await Session.updateOne({ _id: sessionId }, { $set: { developerUnlocked: false } });
 }
 
 export async function revokeSessionByRawToken(rawToken: string): Promise<void> {

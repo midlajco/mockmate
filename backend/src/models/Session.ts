@@ -7,6 +7,7 @@ export interface ISession extends Document {
   expiresAt: Date;
   lastActivityAt: Date;
   userAgentHash: string | null;
+  developerUnlocked: boolean;
   createdAt: Date;
 }
 
@@ -39,6 +40,10 @@ const sessionSchema = new Schema<ISession>(
     userAgentHash: {
       type: String,
       default: null,
+    },
+    developerUnlocked: {
+      type: Boolean,
+      default: false,
     },
   },
   {

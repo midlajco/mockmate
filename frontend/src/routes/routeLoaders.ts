@@ -17,6 +17,8 @@ export const routeLoaders = {
   history: () => import('../pages/HistoryPage').then((m) => ({ default: m.HistoryPage })),
   system: () =>
     import('../pages/SystemReadinessPage').then((m) => ({ default: m.SystemReadinessPage })),
+  developer: () =>
+    import('../pages/DeveloperPage').then((m) => ({ default: m.DeveloperPage })),
 };
 
 export function preloadRoute(path: string): void {
@@ -34,6 +36,8 @@ export function preloadRoute(path: string): void {
     void routeLoaders.history();
   } else if (path === '/system') {
     void routeLoaders.system();
+  } else if (path === '/developer') {
+    void routeLoaders.developer();
   } else if (path === '/login') {
     void routeLoaders.login();
   }

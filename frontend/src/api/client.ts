@@ -2,8 +2,13 @@ import type {
   AnswerInputMode,
   AssessmentStateResponse,
   AuthSessionResponse,
+  CreateSprintPayload,
   DashboardResponse,
+  DeveloperSprintDto,
+  DeveloperSprintsResponse,
+  DeveloperTopicUploadInput,
   HealthResponse,
+  ImportSprintJsonPayload,
   ReportDetailResponse,
   ReportSummaryDto,
 } from '../types/api';
@@ -395,5 +400,139 @@ export function prefetchRouteData(path: string): void {
     void fetchHealth().catch(() => undefined);
   } else if (path === '/assessment/session') {
     void fetchActiveAssessment().catch(() => undefined);
+  } else if (path === '/developer') {
+    void fetchDeveloperSprints().catch(() => undefined);
   }
+}
+
+export async function unlockDeveloperMode(accessKey: string): Promise<{ isDeveloper: boolean }> {
+  const res = await apiRequest<{ isDeveloper: boolean }>('/api/v1/developer/unlock', {
+    method: 'POST',
+    body: JSON.stringify({ accessKey }),
+  });
+  invalidateApiCache();
+  return res;
+}
+
+export async function lockDeveloperMode(): Promise<{ isDeveloper: boolean }> {
+  const res = await apiRequest<{ isDeveloper: boolean }>('/api/v1/developer/lock', {
+    method: 'POST',
+  });
+  invalidateApiCache();
+  return res;
+}
+
+export function getCachedDeveloperSprints(): DeveloperSprintsResponse | null {
+  return getCachedValue<DeveloperSprintsResponse>('developer:sprints');
+}
+
+export function fetchDeveloperSprints(force = false): Promise<DeveloperSprintsResponse> {
+  return dedupedGet<DeveloperSprintsResponse>('developer:sprints', '/api/v1/developer/sprints', {
+    force,
+    ttlMs: force ? 0 : 10_000,
+  });
+}
+
+export async function selectDeveloperSprint(
+  sprintId: string,
+  resetProgress = true
+): Promise<{
+  currentSprintId: string;
+  sprintTitle: string;
+  sprintOrder: number;
+  topicCount: number;
+  resetProgress: boolean;
+}> {
+  const res = await apiRequest<{
+    currentSprintId: string;
+    sprintTitle: string;
+    sprintOrder: number;
+    topicCount: number;
+    resetProgress: boolean;
+  }>('/api/v1/developer/sprint', {
+    method: 'POST',
+    body: JSON.stringify({ sprintId, resetProgress }),
+  });
+  invalidateApiCache();
+  return res;
+}
+
+export async function createDeveloperSprint(
+  payload: CreateSprintPayload
+): Promise<{ sprint: Omit<DeveloperSprintDto, 'topicsCount' | 'topics'> }> {
+  const res = await apiRequest<{ sprint: Omit<DeveloperSprintDto, 'topicsCount' | 'topics'> }>(
+    '/api/v1/developer/sprints',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+  invalidateApiCache('developer:');
+  return res;
+}
+
+export async function uploadDeveloperTopics(
+  sprintId: string,
+  mode: 'upsert' | 'replace',
+  topics: DeveloperTopicUploadInput[]
+): Promise<{
+  sprintId: string;
+  sprintTitle: string;
+  mode: string;
+  uploadedCount: number;
+  totalSprintTopics: number;
+}> {
+  const res = await apiRequest<{
+    sprintId: string;
+    sprintTitle: string;
+    mode: string;
+    uploadedCount: number;
+    totalSprintTopics: number;
+  }>('/api/v1/developer/topics/upload', {
+    method: 'POST',
+    body: JSON.stringify({ sprintId, mode, topics }),
+  });
+  invalidateApiCache();
+  return res;
+}
+
+export async function importDeveloperSprintJson(payload: ImportSprintJsonPayload): Promise<{
+  sprintId: string;
+  sprintCode: string;
+  sprintTitle: string;
+  mode: string;
+  uploadedCount: number;
+  totalSprintTopics: number;
+  selected: boolean;
+}> {
+  const res = await apiRequest<{
+    sprintId: string;
+    sprintCode: string;
+    sprintTitle: string;
+    mode: string;
+    uploadedCount: number;
+    totalSprintTopics: number;
+    selected: boolean;
+  }>('/api/v1/developer/sprints/import-json', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  invalidateApiCache();
+  return res;
+}
+
+export async function deleteDeveloperTopic(topicId: string): Promise<{
+  deletedTopicId: string;
+  sprintId: string;
+  title: string;
+}> {
+  const res = await apiRequest<{
+    deletedTopicId: string;
+    sprintId: string;
+    title: string;
+  }>(`/api/v1/developer/topics/${encodeURIComponent(topicId)}`, {
+    method: 'DELETE',
+  });
+  invalidateApiCache();
+  return res;
 }

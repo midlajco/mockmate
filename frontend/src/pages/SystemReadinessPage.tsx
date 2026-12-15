@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, HelpCircle, ServerCrash } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Code2, HelpCircle, ServerCrash } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchHealth, getCachedHealth } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import type { HealthResponse } from '../types/api';
 
 export function SystemReadinessPage() {
+  const { student } = useAuth();
   const [health, setHealth] = useState<HealthResponse | null>(() => getCachedHealth());
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(() => getCachedHealth() === null);
@@ -129,6 +131,24 @@ export function SystemReadinessPage() {
           </>
         )}
       </section>
+
+      {student && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Link
+            to="/developer"
+            className="muted"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: '0.8rem',
+            }}
+          >
+            <Code2 size={14} />
+            Developer Console
+          </Link>
+        </div>
+      )}
     </main>
   );
 }

@@ -63,9 +63,16 @@ export async function getStudentDashboardData(studentInput: IStudent) {
   }
 
   const activeAssessment =
-    assessments.find(
-      (a) => a.status === 'in_progress' || a.status === 'failed_outage_paused'
-    ) ?? null;
+    assessments.find((a) => {
+      const assessmentSprintId =
+        typeof a.sprintId === 'object' && a.sprintId !== null && '_id' in a.sprintId
+          ? String((a.sprintId as { _id: unknown })._id)
+          : String(a.sprintId);
+      return (
+        assessmentSprintId === String(sprint._id) &&
+        (a.status === 'in_progress' || a.status === 'failed_outage_paused')
+      );
+    }) ?? null;
 
   const reportByAssessmentId = new Map(
     reports.map((r) => [String(r.assessmentId), r])

@@ -5,6 +5,7 @@ import {
   Bell,
   BookOpen,
   Clock,
+  Code2,
   FileEdit,
   RefreshCw,
   ShieldAlert,
@@ -31,7 +32,7 @@ function formatDateTime(iso: string | null): string {
 }
 
 export function DashboardPage() {
-  const { clearLocalSession } = useAuth();
+  const { user, clearLocalSession } = useAuth();
   const navigate = useNavigate();
   const [data, setData] = useState<DashboardResponse | null>(() => getCachedDashboard());
   const [loading, setLoading] = useState(() => getCachedDashboard() === null);
@@ -164,8 +165,27 @@ export function DashboardPage() {
         {/* Left: Current Sprint Card */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div>
-            <div className="eyebrow" style={{ marginBottom: 6 }}>
-              Current Sprint
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                flexWrap: 'wrap',
+                marginBottom: 6,
+              }}
+            >
+              <div className="eyebrow">Current Sprint</div>
+              {user?.isDeveloper && (
+                <Link
+                  to="/developer"
+                  className="btn btn-secondary btn-sm"
+                  style={{ padding: '4px 10px', fontSize: '0.76rem' }}
+                >
+                  <Code2 size={13} />
+                  Switch Sprint / Upload Topics
+                </Link>
+              )}
             </div>
             <h2 style={{ margin: '0 0 6px', fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.01em' }}>
               {sprintLabel}
