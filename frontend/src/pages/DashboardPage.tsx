@@ -78,7 +78,7 @@ export function DashboardPage() {
   if (loading) {
     return (
       <main className="page-wrap">
-        <div className="card">Loading your Bridgeon assessment dashboard...</div>
+        <div className="card">Loading your Bridgeon Skillversity assessment dashboard...</div>
       </main>
     );
   }
@@ -280,11 +280,10 @@ export function DashboardPage() {
             </button>
           ) : (
             <div
-              className={`alert ${
-                student.sprintCompletionStatus === 'passed_mockmate_pending_mentor'
+              className={`alert ${student.sprintCompletionStatus === 'passed_mockmate_pending_mentor'
                   ? 'alert-ok'
                   : 'alert-info'
-              }`}
+                }`}
             >
               <span>{assessmentAccess.eligibilityReason}</span>
             </div>
