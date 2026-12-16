@@ -113,7 +113,7 @@ export function LoginPage() {
               letterSpacing: '-0.02em',
             }}
           >
-            Welcome to MockMate
+            Welcome Zayed
           </h1>
           <p className="muted" style={{ margin: '0 0 26px', fontSize: '0.9rem' }}>
             Sign in with your Bridgeon account to continue.
