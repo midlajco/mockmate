@@ -2,19 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowRight,
   Award,
-  Bell,
   BookOpen,
+  ChevronDown,
   Clock,
   Code2,
-  FileEdit,
-  RefreshCw,
   ShieldAlert,
-  ShieldCheck,
-  User,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, fetchDashboard, getCachedDashboard, startNewCycle } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import type { DashboardResponse } from '../types/api';
 
 function formatShortDate(iso: string | null): string {
@@ -33,11 +30,13 @@ function formatDateTime(iso: string | null): string {
 
 export function DashboardPage() {
   const { user, clearLocalSession } = useAuth();
+  const { syncFromDashboard } = useNotifications();
   const navigate = useNavigate();
   const [data, setData] = useState<DashboardResponse | null>(() => getCachedDashboard());
   const [loading, setLoading] = useState(() => getCachedDashboard() === null);
   const [error, setError] = useState<string | null>(null);
   const [cycleLoading, setCycleLoading] = useState(false);
+  const [openTopicId, setOpenTopicId] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async (force = false) => {
     if (!getCachedDashboard()) {
@@ -47,6 +46,7 @@ export function DashboardPage() {
     try {
       const res = await fetchDashboard(force);
       setData(res);
+      syncFromDashboard(res);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         clearLocalSession();
@@ -56,7 +56,7 @@ export function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [clearLocalSession]);
+  }, [clearLocalSession, syncFromDashboard]);
 
   useEffect(() => {
     void loadDashboard();
@@ -133,23 +133,20 @@ export function DashboardPage() {
   return (
     <main className="page-wrap">
       {/* Top Greeting Header */}
-      <header className="page-header-bar">
+      <header className="page-header-bar anim-fade-up stagger-1">
         <div>
-          <h1 style={{ margin: '0 0 4px', fontSize: '1.65rem', fontWeight: 700, letterSpacing: '-0.02em' }}>
-            Hello, {student.name}
+          <div className="editorial-kicker" style={{ marginBottom: 6 }}>
+            Student Workspace · {student.bridgeonId}
+          </div>
+          <h1
+            className="editorial-heading"
+            style={{ margin: '0 0 6px', fontSize: 'clamp(1.85rem, 3vw, 2.35rem)' }}
+          >
+            Hello, {student.name}.
           </h1>
           <p className="muted" style={{ margin: 0 }}>
             Ready for your next sprint assessment?
           </p>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Link to="/system" className="icon-btn" title="System Readiness & Status" aria-label="System Readiness">
-            <Bell size={17} />
-          </Link>
-          <Link to="/history" className="icon-btn" title={`${student.name} (${student.bridgeonId})`} aria-label="Attempts & History">
-            <User size={17} />
-          </Link>
         </div>
       </header>
 
@@ -160,218 +157,195 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Main 2-Column Hero Grid */}
-      <section className="dashboard-grid">
-        {/* Left: Current Sprint Card */}
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div>
+      {/* Unified Current Sprint Card with Included Minimal Assessment Log */}
+      <section
+        className="card card-interactive anim-fade-up stagger-2"
+        style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+      >
+        <div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              flexWrap: 'wrap',
+              marginBottom: 6,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span className="eyebrow">Current Sprint</span>
+              <span className="dashboard-compact-meta-sep">·</span>
+              <span className="muted" style={{ fontSize: '0.78rem' }}>
+                Cycle C{student.currentCycleNumber} · {student.attemptsUsed} / 2 Attempts ·{' '}
+                <strong style={{ color: 'var(--text-primary)' }}>{shortStatusLabel}</strong>
+              </span>
+            </div>
+
+            {user?.isDeveloper && (
+              <Link
+                to="/developer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  color: 'var(--cobalt)',
+                }}
+              >
+                <Code2 size={12} />
+                Switch Sprint
+              </Link>
+            )}
+          </div>
+
+          <h2 className="editorial-heading" style={{ margin: 0, fontSize: '1.48rem' }}>
+            {sprintLabel}
+          </h2>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="progress-track" style={{ height: 4 }}>
+            <div className="progress-fill" style={{ width: `${sprintProgressPercent}%` }} />
+          </div>
+          <span
+            className="muted"
+            style={{ fontSize: '0.78rem', fontWeight: 600, minWidth: 34, textAlign: 'right' }}
+          >
+            {sprintProgressPercent}%
+          </span>
+        </div>
+
+        {/* Primary Start / Resume Assessment Button */}
+        {assessmentAccess.activeAssessment ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ width: '100%', padding: '13px 20px', fontSize: '0.92rem' }}
+            onClick={() => navigate('/assessment/session')}
+          >
+            Resume Assessment
+            <ArrowRight size={16} />
+          </button>
+        ) : assessmentAccess.isEligibleToTakeReview ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ width: '100%', padding: '13px 20px', fontSize: '0.92rem' }}
+            onClick={() => navigate('/assessment/instructions')}
+          >
+            Start Assessment
+            <ArrowRight size={16} />
+          </button>
+        ) : assessmentAccess.canStartNewCycle ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ width: '100%', padding: '13px 20px', fontSize: '0.92rem' }}
+            onClick={handleStartNewCycle}
+            disabled={cycleLoading}
+          >
+            {cycleLoading ? 'Starting New Cycle...' : 'Start New 2-Attempt Cycle'}
+            <ArrowRight size={16} />
+          </button>
+        ) : (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+            }}
+          >
             <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                flexWrap: 'wrap',
-                marginBottom: 6,
-              }}
-            >
-              <div className="eyebrow">Current Sprint</div>
-              {user?.isDeveloper && (
-                <Link
-                  to="/developer"
-                  className="btn btn-secondary btn-sm"
-                  style={{ padding: '4px 10px', fontSize: '0.76rem' }}
-                >
-                  <Code2 size={13} />
-                  Switch Sprint / Upload Topics
-                </Link>
-              )}
-            </div>
-            <h2 style={{ margin: '0 0 6px', fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.01em' }}>
-              {sprintLabel}
-            </h2>
-            <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>
-              {currentSprint.description}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${sprintProgressPercent}%` }} />
-            </div>
-            <span style={{ fontSize: '0.84rem', fontWeight: 700, minWidth: 36, textAlign: 'right' }}>
-              {sprintProgressPercent}%
-            </span>
-          </div>
-
-          <div className="sprint-stats-row">
-            <div className="sprint-stat-item">
-              <div className="sprint-stat-icon">
-                <RefreshCw size={15} />
-              </div>
-              <div>
-                <div className="eyebrow" style={{ fontSize: '0.74rem' }}>
-                  Cycle
-                </div>
-                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>
-                  C{student.currentCycleNumber}
-                </div>
-              </div>
-            </div>
-
-            <div className="sprint-stat-item">
-              <div className="sprint-stat-icon">
-                <FileEdit size={15} />
-              </div>
-              <div>
-                <div className="eyebrow" style={{ fontSize: '0.74rem' }}>
-                  Attempts
-                </div>
-                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>
-                  {student.attemptsUsed} / 2
-                </div>
-              </div>
-            </div>
-
-            <div className="sprint-stat-item">
-              <div className="sprint-stat-icon">
-                <ShieldCheck size={15} />
-              </div>
-              <div>
-                <div className="eyebrow" style={{ fontSize: '0.74rem' }}>
-                  Status
-                </div>
-                <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{shortStatusLabel}</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Primary Action Button */}
-          {assessmentAccess.activeAssessment ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: '100%', padding: '13px 18px', fontSize: '0.94rem' }}
-              onClick={() => navigate('/assessment/session')}
-            >
-              Resume Assessment
-              <ArrowRight size={16} />
-            </button>
-          ) : assessmentAccess.isEligibleToTakeReview ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: '100%', padding: '13px 18px', fontSize: '0.94rem' }}
-              onClick={() => navigate('/assessment/instructions')}
-            >
-              Start Assessment
-              <ArrowRight size={16} />
-            </button>
-          ) : assessmentAccess.canStartNewCycle ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: '100%', padding: '13px 18px', fontSize: '0.94rem' }}
-              onClick={handleStartNewCycle}
-              disabled={cycleLoading}
-            >
-              {cycleLoading ? 'Starting New Cycle...' : 'Start New 2-Attempt Cycle'}
-              <ArrowRight size={16} />
-            </button>
-          ) : (
-            <div
-              className={`alert ${student.sprintCompletionStatus === 'passed_mockmate_pending_mentor'
+              className={`alert ${
+                student.sprintCompletionStatus === 'passed_mockmate_pending_mentor'
                   ? 'alert-ok'
                   : 'alert-info'
-                }`}
+              }`}
+              style={{ flex: '1 1 320px', padding: '10px 14px', fontSize: '0.82rem' }}
             >
               <span>{assessmentAccess.eligibilityReason}</span>
             </div>
-          )}
-        </div>
+            <Link to="/assessment/instructions" className="btn btn-secondary btn-sm">
+              Assessment Briefing
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+        )}
 
-        {/* Right Column: Latest Result + Next Attempt */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="card card-sm" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>
-              Latest Result <span className="muted" style={{ fontWeight: 400 }}>(Preliminary)</span>
-            </div>
-
+        {/* Included Minimal Assessment Log & Revision Window */}
+        <div
+          className="dashboard-compact-footer"
+          style={{
+            paddingTop: 14,
+            borderTop: '1px solid var(--border)',
+            gap: 12,
+          }}
+        >
+          <div className="dashboard-compact-meta">
+            <span className="eyebrow" style={{ fontSize: '0.68rem', marginRight: 2 }}>
+              Latest
+            </span>
             {latestMockMateResult ? (
               <>
                 <span
-                  style={{
-                    display: 'inline-block',
-                    width: 'fit-content',
-                    padding: '5px 14px',
-                    borderRadius: 8,
-                    fontWeight: 700,
-                    fontSize: '0.92rem',
-                    letterSpacing: '0.02em',
-                    background:
-                      latestMockMateResult.preliminaryResult === 'PASS'
-                        ? '#dcfce7'
-                        : '#fee2e2',
-                    color:
-                      latestMockMateResult.preliminaryResult === 'PASS'
-                        ? '#15803d'
-                        : '#b91c1c',
-                  }}
+                  className={`pill ${latestMockMateResult.preliminaryResult === 'PASS' ? 'ok' : 'err'}`}
+                  style={{ padding: '2px 9px', fontSize: '0.7rem', fontWeight: 700 }}
                 >
                   {latestMockMateResult.preliminaryResult}
                 </span>
-
-                <div className="muted" style={{ fontSize: '0.82rem' }}>
-                  Attempt {latestMockMateResult.attemptNumber} •{' '}
+                <span>
+                  Attempt {latestMockMateResult.attemptNumber} ·{' '}
                   {formatShortDate(latestMockMateResult.createdAt)}
-                </div>
-
+                </span>
                 <Link
                   to={`/reports/${latestMockMateResult.reportId}`}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 6,
+                    gap: 4,
                     fontWeight: 600,
-                    fontSize: '0.86rem',
-                    color: 'var(--text-primary)',
+                    color: 'var(--cobalt)',
                   }}
                 >
-                  View Report <ArrowRight size={14} />
+                  Report <ArrowRight size={13} />
                 </Link>
               </>
             ) : (
-              <div className="muted" style={{ fontSize: '0.85rem' }}>
-                No completed MockMate reports yet.
-              </div>
+              <span className="muted">No reports yet</span>
             )}
+            <span className="dashboard-compact-meta-sep">·</span>
+            <Link
+              to="/history"
+              style={{ fontWeight: 600, color: 'var(--text-secondary)' }}
+            >
+              All attempts →
+            </Link>
           </div>
 
-          <div className="card card-sm" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>Next Attempt</div>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-              <Clock size={18} color="#4b5563" style={{ marginTop: 2, flexShrink: 0 }} />
-              <div>
-                <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>
-                  {assessmentAccess.activeAssessment
-                    ? 'Session in progress'
-                    : student.sprintCompletionStatus === 'passed_mockmate_pending_mentor'
-                      ? 'Mentor review pending'
-                      : student.sprintCompletionStatus === 'completed'
-                        ? 'Sprint completed'
-                        : isCooldownActive
-                          ? '24-hour revision window'
-                          : assessmentAccess.canStartNewCycle
-                            ? 'Start a new cycle'
-                            : 'Available now'}
-                </div>
-                <div className="muted" style={{ fontSize: '0.82rem', marginTop: 2 }}>
-                  {isCooldownActive
-                    ? `Unlocks at ${formatDateTime(student.attemptUnlockAt)}`
-                    : assessmentAccess.eligibilityReason}
-                </div>
-              </div>
-            </div>
+          <div className="dashboard-compact-meta">
+            <Clock size={14} color="var(--cobalt)" />
+            <span>
+              {assessmentAccess.activeAssessment ? (
+                'Session in progress'
+              ) : student.sprintCompletionStatus === 'passed_mockmate_pending_mentor' ? (
+                'Mentor review pending'
+              ) : student.sprintCompletionStatus === 'completed' ? (
+                'Sprint completed'
+              ) : isCooldownActive ? (
+                <>
+                  <strong style={{ color: 'var(--text-primary)' }}>24-hour revision window</strong> ·
+                  Unlocks at {formatDateTime(student.attemptUnlockAt)}
+                </>
+              ) : assessmentAccess.canStartNewCycle ? (
+                'Ready for new cycle'
+              ) : (
+                'Available now'
+              )}
+            </span>
           </div>
         </div>
       </section>
@@ -392,8 +366,8 @@ export function DashboardPage() {
           </section>
         )}
 
-      {/* Sprint Syllabus Topics */}
-      <section className="card">
+      {/* Sprint Syllabus Topics (Dropdown Accordion) */}
+      <section className="card anim-fade-up stagger-4">
         <div
           style={{
             display: 'flex',
@@ -401,61 +375,117 @@ export function DashboardPage() {
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: 8,
-            marginBottom: 14,
+            marginBottom: 16,
           }}
         >
-          <h2 className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <BookOpen size={18} color="#65a30d" />
-            Sprint Topics ({currentSprint.topics.length})
-          </h2>
+          <div>
+            <h2 className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <BookOpen size={18} color="var(--cobalt)" />
+              Sprint Topics ({currentSprint.topics.length})
+            </h2>
+            <p className="muted" style={{ margin: '4px 0 0', fontSize: '0.8rem' }}>
+              Select a topic to inspect key concepts, objectives, and practical expectations.
+            </p>
+          </div>
           <span className="muted" style={{ fontSize: '0.82rem' }}>
             {student.grade} · Target ~{currentSprint.targetDurationMinutes} mins
           </span>
         </div>
 
-        <div className="grid-2">
-          {currentSprint.topics.map((topic) => (
-            <div
-              key={topic.id}
-              style={{
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)',
-                padding: '14px 16px',
-                background: 'var(--bg-muted)',
-              }}
-            >
-              <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: 6 }}>
-                {topic.order}. {topic.title}
-              </div>
-              <ul
-                style={{
-                  margin: 0,
-                  paddingLeft: 18,
-                  color: 'var(--text-secondary)',
-                  fontSize: '0.82rem',
-                  lineHeight: 1.5,
-                }}
+        <div className="topic-accordion-list">
+          {currentSprint.topics.map((topic) => {
+            const isOpen = openTopicId === topic.id;
+            const panelId = `topic-panel-${topic.id}`;
+            return (
+              <div
+                key={topic.id}
+                className={`topic-accordion-item${isOpen ? ' open' : ''}`}
               >
-                {topic.keyConcepts.slice(0, 3).map((concept) => (
-                  <li key={concept}>{concept}</li>
-                ))}
-              </ul>
-
-              {assessmentAccess.revisionAccessUnlocked && topic.revisionResources.length > 0 && (
-                <div
-                  style={{
-                    marginTop: 10,
-                    paddingTop: 10,
-                    borderTop: '1px dashed var(--border)',
-                    fontSize: '0.8rem',
-                    color: 'var(--lime-text)',
-                  }}
+                <button
+                  type="button"
+                  className="topic-accordion-trigger"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  onClick={() =>
+                    setOpenTopicId((prev) => (prev === topic.id ? null : topic.id))
+                  }
                 >
-                  <strong>Revision Focus:</strong> {topic.revisionResources[0].summary}
+                  <div className="topic-accordion-left">
+                    <span className="topic-accordion-num">
+                      {String(topic.order).padStart(2, '0')}.
+                    </span>
+                    <span className="topic-accordion-title">{topic.title}</span>
+                  </div>
+
+                  <div className="topic-accordion-meta">
+                    <span className="topic-accordion-count">
+                      {topic.keyConcepts.length} concepts
+                    </span>
+                    <span className="topic-accordion-chevron" aria-hidden="true">
+                      <ChevronDown size={17} />
+                    </span>
+                  </div>
+                </button>
+
+                <div id={panelId} className="topic-accordion-collapse" aria-hidden={!isOpen}>
+                  <div className="topic-accordion-inner">
+                    <div className="topic-accordion-body">
+                      {topic.keyConcepts.length > 0 && (
+                        <div>
+                          <h3 className="topic-detail-heading">Key Concepts</h3>
+                          <ul className="topic-detail-list">
+                            {topic.keyConcepts.map((concept) => (
+                              <li key={concept}>{concept}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {topic.learningObjectives.length > 0 && (
+                        <div>
+                          <h3 className="topic-detail-heading">Learning Objectives</h3>
+                          <ul className="topic-detail-list">
+                            {topic.learningObjectives.map((obj) => (
+                              <li key={obj}>{obj}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {topic.practicalExpectations.length > 0 && (
+                        <div>
+                          <h3 className="topic-detail-heading">Practical Expectations</h3>
+                          <ul className="topic-detail-list">
+                            {topic.practicalExpectations.map((exp) => (
+                              <li key={exp}>{exp}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {assessmentAccess.revisionAccessUnlocked &&
+                        topic.revisionResources.length > 0 && (
+                          <div
+                            style={{
+                              gridColumn: '1 / -1',
+                              padding: '12px 14px',
+                              borderRadius: 'var(--radius-sm)',
+                              border: '1px dashed var(--cobalt-border)',
+                              background: 'var(--cobalt-soft)',
+                              fontSize: '0.82rem',
+                              color: 'var(--cobalt-deep)',
+                              lineHeight: 1.5,
+                            }}
+                          >
+                            <strong>Revision Focus:</strong> {topic.revisionResources[0].summary}
+                          </div>
+                        )}
+                    </div>
+                  </div>
                 </div>
-              )}
-            </div>
-          ))}
+              </div>
+            );
+          })}
         </div>
       </section>
     </main>

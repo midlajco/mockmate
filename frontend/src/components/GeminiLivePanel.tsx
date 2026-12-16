@@ -102,14 +102,16 @@ export function GeminiLivePanel({
       )}
 
       {/* Spoken Question / Live Caption */}
-      <div style={{ maxWidth: 480, width: '100%' }}>
+      <div style={{ maxWidth: 500, width: '100%' }}>
         <p
           style={{
             margin: 0,
-            fontSize: compact ? '0.96rem' : '1.05rem',
+            fontFamily: compact ? 'inherit' : 'var(--font-serif)',
+            fontSize: compact ? '0.96rem' : '1.52rem',
             fontWeight: 500,
-            lineHeight: 1.55,
-            color: 'var(--text-primary)',
+            lineHeight: compact ? 1.55 : 1.3,
+            letterSpacing: compact ? undefined : '-0.015em',
+            color: compact ? 'var(--text-primary)' : 'var(--ivory)',
           }}
         >
           {displayPromptText}
@@ -117,19 +119,25 @@ export function GeminiLivePanel({
 
         {live.liveUserCaption && (
           <p
-            className="muted"
-            style={{ margin: '10px 0 0', fontSize: '0.84rem', fontStyle: 'italic' }}
+            style={{
+              margin: '10px 0 0',
+              fontSize: '0.84rem',
+              fontStyle: 'italic',
+              color: compact ? 'var(--text-muted)' : 'rgba(244, 242, 236, 0.74)',
+            }}
           >
             You: {live.liveUserCaption}
           </p>
         )}
 
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 12 }}>
           <span
-            className={`pill ${
-              isLiveConnected ? 'ok' : isConnecting ? 'warn' : 'info'
-            }`}
-            style={{ fontSize: '0.74rem' }}
+            className={
+              compact
+                ? `pill ${isLiveConnected ? 'ok' : isConnecting ? 'warn' : 'info'}`
+                : 'orb-stage-pill'
+            }
+            style={compact ? { fontSize: '0.74rem' } : undefined}
           >
             {isLiveConnected
               ? live.aiSpeaking
@@ -228,7 +236,7 @@ export function GeminiLivePanel({
 
         <button
           type="button"
-          className="btn btn-secondary btn-sm"
+          className={compact ? 'btn btn-secondary btn-sm' : 'btn btn-sm btn-stage-advance'}
           onClick={handleManualAdvanceStage}
           disabled={advancing}
           style={{ marginTop: 4 }}

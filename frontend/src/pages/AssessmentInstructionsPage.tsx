@@ -2,13 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Clock,
-  Code2,
-  Database,
   Info,
-  Layers,
-  Mic,
-  RefreshCw,
   ShieldAlert,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -68,15 +62,15 @@ export function AssessmentInstructionsPage() {
 
   if (loading) {
     return (
-      <main className="page-wrap">
-        <div className="card">Loading assessment instructions...</div>
+      <main className="page-wrap" style={{ maxWidth: 880 }}>
+        <div className="card muted">Loading assessment instructions...</div>
       </main>
     );
   }
 
   if (!dashboard) {
     return (
-      <main className="page-wrap">
+      <main className="page-wrap" style={{ maxWidth: 880 }}>
         <div className="alert alert-err">
           <ShieldAlert size={18} />
           <span>{error ?? 'Unable to load sprint details.'}</span>
@@ -91,42 +85,34 @@ export function AssessmentInstructionsPage() {
   const sprintLabel = `Sprint ${String(currentSprint.order).padStart(2, '0')}: ${currentSprint.title}`;
 
   return (
-    <main className="page-wrap" style={{ maxWidth: 960 }}>
-      <header className="page-header-bar">
+    <main className="page-wrap" style={{ maxWidth: 880 }}>
+      <header className="page-header-bar anim-fade-up stagger-1">
         <div className="page-back-title">
           <Link to="/dashboard" className="back-icon-link" aria-label="Back to Dashboard">
             <ArrowLeft size={16} />
           </Link>
-          <span>Assessment Instructions</span>
+          <span>Assessment Briefing</span>
         </div>
+        <span className="editorial-kicker">
+          {currentSprint.topics.length} Topics · {currentSprint.targetDurationMinutes} Min
+        </span>
       </header>
 
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-        {/* Sprint Title Row */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              background: 'var(--bg-muted)',
-              border: '1px solid var(--border)',
-              display: 'grid',
-              placeItems: 'center',
-              color: 'var(--text-primary)',
-              flexShrink: 0,
-            }}
+      <section className="card anim-fade-up stagger-2" style={{ display: 'flex', flexDirection: 'column', gap: 26, padding: 32 }}>
+        {/* Editorial Sprint Headline */}
+        <div>
+          <div className="editorial-kicker" style={{ color: 'var(--cobalt)', marginBottom: 8 }}>
+            Sprint {String(currentSprint.order).padStart(2, '0')} · Overview
+          </div>
+          <h1
+            className="editorial-heading"
+            style={{ margin: '0 0 8px', fontSize: 'clamp(1.75rem, 3vw, 2.2rem)' }}
           >
-            <Database size={20} />
-          </div>
-          <div>
-            <h1 style={{ margin: '0 0 4px', fontSize: '1.35rem', fontWeight: 700, letterSpacing: '-0.01em' }}>
-              {sprintLabel}
-            </h1>
-            <p className="muted" style={{ margin: 0, fontSize: '0.88rem' }}>
-              Read the instructions carefully before starting.
-            </p>
-          </div>
+            {sprintLabel}
+          </h1>
+          <p className="muted" style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, maxWidth: 640 }}>
+            {currentSprint.description}
+          </p>
         </div>
 
         {error && (
@@ -136,169 +122,104 @@ export function AssessmentInstructionsPage() {
           </div>
         )}
 
-        {/* 4-Column Key Specs Strip */}
-        <div className="grid-4-strip">
-          <div className="strip-cell">
-            <Clock size={18} color="#4b5563" />
-            <div>
-              <div className="eyebrow" style={{ fontSize: '0.73rem' }}>
-                Total Duration
-              </div>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>
-                {currentSprint.targetDurationMinutes} minutes
-              </div>
+        {/* Minimal 4-Column Hairline Specs */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            gap: 18,
+            padding: '18px 0',
+            borderTop: '1px solid var(--border)',
+            borderBottom: '1px solid var(--border)',
+          }}
+        >
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 4 }}>Duration</div>
+            <div className="font-serif" style={{ fontSize: '1.25rem', fontWeight: 600 }}>
+              {currentSprint.targetDurationMinutes} mins
             </div>
           </div>
-
-          <div className="strip-cell">
-            <Layers size={18} color="#4b5563" />
-            <div>
-              <div className="eyebrow" style={{ fontSize: '0.73rem' }}>
-                Stages
-              </div>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Theory + Practical</div>
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 4 }}>Format</div>
+            <div className="font-serif" style={{ fontSize: '1.25rem', fontWeight: 600 }}>
+              Theory + Practical
             </div>
           </div>
-
-          <div className="strip-cell">
-            <RefreshCw size={18} color="#4b5563" />
-            <div>
-              <div className="eyebrow" style={{ fontSize: '0.73rem' }}>
-                Attempts
-              </div>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>2 per cycle</div>
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 4 }}>Cycle Limit</div>
+            <div className="font-serif" style={{ fontSize: '1.25rem', fontWeight: 600 }}>
+              2 attempts
             </div>
           </div>
-
-          <div className="strip-cell">
-            <Code2 size={18} color="#4b5563" />
-            <div>
-              <div className="eyebrow" style={{ fontSize: '0.73rem' }}>
-                Languages
-              </div>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>
-                {formatLanguages(currentSprint.supportedLanguages)}
-              </div>
+          <div>
+            <div className="eyebrow" style={{ marginBottom: 4 }}>Languages</div>
+            <div className="font-serif" style={{ fontSize: '1.25rem', fontWeight: 600 }}>
+              {formatLanguages(currentSprint.supportedLanguages)}
             </div>
           </div>
         </div>
 
-        {/* Assessment Flow */}
-        <div>
-          <h2 style={{ margin: '0 0 12px', fontSize: '0.98rem', fontWeight: 700 }}>
-            Assessment Flow
-          </h2>
+        {/* Two-Stage Flow */}
+        <div className="grid-2" style={{ gap: 18 }}>
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr auto 1fr',
-              gap: 12,
-              alignItems: 'center',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-md)',
+              padding: '20px 22px',
+              background: 'var(--bg-page)',
             }}
           >
-            <div
-              style={{
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)',
-                padding: '16px 18px',
-                background: 'var(--bg-muted)',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 12,
-              }}
-            >
-              <div
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 9,
-                  background: '#ffffff',
-                  border: '1px solid var(--border)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Mic size={16} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.92rem', marginBottom: 4 }}>
-                  Theory Interview{' '}
-                  <span className="muted" style={{ fontWeight: 500, fontSize: '0.82rem' }}>
-                    (~ 40 min)
-                  </span>
-                </div>
-                <p className="muted" style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.45 }}>
-                  A voice interview to assess your conceptual understanding across{' '}
-                  {currentSprint.topics.length} topics. Non-penalized typing fallback unlocks if
-                  voice recognition fails twice.
-                </p>
-              </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+              <span className="editorial-kicker" style={{ color: 'var(--cobalt)' }}>01 · Stage One</span>
+              <span className="muted" style={{ fontSize: '0.76rem' }}>~ 40 min</span>
             </div>
+            <h2 className="editorial-heading" style={{ margin: '0 0 8px', fontSize: '1.3rem' }}>
+              Theory Interview
+            </h2>
+            <p className="muted" style={{ margin: 0, fontSize: '0.84rem', lineHeight: 1.55 }}>
+              Voice conversation assessing conceptual depth across {currentSprint.topics.length} topics.
+              Non-penalized typing fallback unlocks automatically if voice recognition fails twice.
+            </p>
+          </div>
 
-            <ArrowRight size={18} color="#9ca3af" />
-
-            <div
-              style={{
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)',
-                padding: '16px 18px',
-                background: 'var(--bg-muted)',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 12,
-              }}
-            >
-              <div
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 9,
-                  background: '#ffffff',
-                  border: '1px solid var(--border)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Code2 size={16} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.92rem', marginBottom: 4 }}>
-                  Practical Assessment{' '}
-                  <span className="muted" style={{ fontWeight: 500, fontSize: '0.82rem' }}>
-                    (~ 30 min)
-                  </span>
-                </div>
-                <p className="muted" style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.45 }}>
-                  Submit your project (ZIP) built in your local IDE and answer AI questions based on
-                  static code inspection.
-                </p>
-              </div>
+          <div
+            style={{
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-md)',
+              padding: '20px 22px',
+              background: 'var(--bg-page)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+              <span className="editorial-kicker" style={{ color: 'var(--cobalt)' }}>02 · Stage Two</span>
+              <span className="muted" style={{ fontSize: '0.76rem' }}>~ 30 min</span>
             </div>
+            <h2 className="editorial-heading" style={{ margin: '0 0 8px', fontSize: '1.3rem' }}>
+              Practical Assessment
+            </h2>
+            <p className="muted" style={{ margin: 0, fontSize: '0.84rem', lineHeight: 1.55 }}>
+              Upload your project ZIP built locally and walk through static code inspection questions
+              and architectural trade-offs with AI.
+            </p>
           </div>
         </div>
 
-        {/* Bottom Preliminary Disclosure + Start Action */}
+        {/* Quiet Disclosure + Primary Action */}
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: 16,
+            gap: 20,
             flexWrap: 'wrap',
             paddingTop: 6,
           }}
         >
-          <div
-            className="alert alert-info"
-            style={{ flex: 1, minWidth: 260, fontSize: '0.82rem' }}
-          >
-            <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9, flex: '1 1 320px', fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+            <Info size={15} style={{ flexShrink: 0, marginTop: 2, color: 'var(--cobalt)' }} />
             <span>
-              <strong>Note:</strong> MockMate&apos;s PASS / FAIL result is preliminary. The Bridgeon
-              mentor retains full authority over the official sprint review decision. Every
-              confirmed answer autosaves immediately.
+              MockMate results are preliminary; your Bridgeon mentor retains final sprint authority.
+              All confirmed answers autosave immediately.
             </span>
           </div>
 
@@ -308,7 +229,7 @@ export function AssessmentInstructionsPage() {
             <button
               type="button"
               className="btn btn-primary"
-              style={{ padding: '12px 22px', fontSize: '0.94rem' }}
+              style={{ padding: '12px 26px', fontSize: '0.9rem' }}
               onClick={handleStartOrResume}
               disabled={starting}
             >

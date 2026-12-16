@@ -16,6 +16,7 @@ import {
   getReportPdfDownloadUrl,
 } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import type { ReportDetailResponse } from '../types/api';
 
 function BulletList({ items, emptyLabel = 'None' }: { items: string[]; emptyLabel?: string }) {
@@ -49,6 +50,7 @@ function computeOverallPercentage(report: ReportDetailResponse['report']): numbe
 export function ReportPreviewPage() {
   const { reportId } = useParams<{ reportId: string }>();
   const { clearLocalSession } = useAuth();
+  const { announceReport } = useNotifications();
   const [data, setData] = useState<ReportDetailResponse | null>(() =>
     reportId ? getCachedReportDetail(reportId) : null
   );
@@ -67,7 +69,10 @@ export function ReportPreviewPage() {
       setLoading(true);
     }
     fetchReportDetail(reportId)
-      .then((res) => setData(res))
+      .then((res) => {
+        setData(res);
+        announceReport(res.report);
+      })
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) {
           clearLocalSession();
@@ -76,7 +81,7 @@ export function ReportPreviewPage() {
         setError(err instanceof Error ? err.message : 'Unable to load report.');
       })
       .finally(() => setLoading(false));
-  }, [reportId, clearLocalSession]);
+  }, [reportId, clearLocalSession, announceReport]);
 
   if (loading) {
     return (
@@ -94,8 +99,8 @@ export function ReportPreviewPage() {
           <span>{error ?? 'Report not found.'}</span>
         </div>
         <div>
-          <Link to="/reports" className="btn btn-secondary btn-sm">
-            <ArrowLeft size={15} /> Back to Reports
+          <Link to="/history" className="btn btn-secondary btn-sm">
+            <ArrowLeft size={15} /> Back to History
           </Link>
         </div>
       </main>
@@ -120,7 +125,7 @@ export function ReportPreviewPage() {
       {/* Top Bar */}
       <header className="page-header-bar">
         <div className="page-back-title">
-          <Link to="/reports" className="back-icon-link" aria-label="Back to Reports">
+          <Link to="/history" className="back-icon-link" aria-label="Back to History">
             <ArrowLeft size={16} />
           </Link>
           <span>Assessment Report</span>
@@ -135,10 +140,10 @@ export function ReportPreviewPage() {
 
       {/* Preliminary Result Banner */}
       <section
-        className="card card-sm"
+        className="card card-sm anim-fade-up stagger-1"
         style={{
-          background: isPass ? 'var(--lime-soft)' : 'var(--danger-bg)',
-          borderColor: isPass ? 'var(--lime-border)' : 'var(--danger-border)',
+          background: isPass ? 'var(--success-bg)' : 'var(--danger-bg)',
+          borderColor: isPass ? 'var(--success-border)' : 'var(--danger-border)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -152,8 +157,8 @@ export function ReportPreviewPage() {
               width: 44,
               height: 44,
               borderRadius: 999,
-              background: isPass ? 'var(--lime)' : '#fecaca',
-              color: isPass ? '#0d0f12' : '#b91c1c',
+              background: isPass ? 'var(--cobalt)' : '#f5d7d4',
+              color: isPass ? 'var(--ivory)' : 'var(--danger-text)',
               display: 'grid',
               placeItems: 'center',
               flexShrink: 0,
@@ -162,7 +167,10 @@ export function ReportPreviewPage() {
             {isPass ? <CheckCircle2 size={22} /> : <AlertTriangle size={22} />}
           </div>
           <div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 700, color: '#111827' }}>
+            <div
+              className="editorial-heading"
+              style={{ fontSize: '1.35rem', color: 'var(--text-primary)' }}
+            >
               Preliminary Result: {report.preliminaryResult}
             </div>
             <div className="muted" style={{ fontSize: '0.84rem', marginTop: 2 }}>
@@ -174,7 +182,7 @@ export function ReportPreviewPage() {
 
         <div
           style={{
-            background: '#ffffff',
+            background: 'var(--bg-card)',
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-md)',
             padding: '10px 14px',
@@ -210,16 +218,16 @@ export function ReportPreviewPage() {
                   cy="56"
                   r={radius}
                   fill="none"
-                  stroke="#eef0f3"
-                  strokeWidth="10"
+                  stroke="var(--bg-subtle)"
+                  strokeWidth="9"
                 />
                 <circle
                   cx="56"
                   cy="56"
                   r={radius}
                   fill="none"
-                  stroke={isPass ? '#b6f500' : '#ef4444'}
-                  strokeWidth="10"
+                  stroke={isPass ? 'var(--cobalt)' : '#9e2a22'}
+                  strokeWidth="9"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
                   strokeDashoffset={dashOffset}
@@ -231,8 +239,9 @@ export function ReportPreviewPage() {
                   inset: 0,
                   display: 'grid',
                   placeItems: 'center',
-                  fontSize: '1.25rem',
-                  fontWeight: 800,
+                  fontFamily: 'var(--font-serif)',
+                  fontSize: '1.55rem',
+                  fontWeight: 600,
                 }}
               >
                 {overallPercent}%
@@ -303,12 +312,12 @@ export function ReportPreviewPage() {
                       {tr.topicTitle}
                     </span>
 
-                    <div className="progress-track" style={{ height: 7 }}>
+                    <div className="progress-track" style={{ height: 6 }}>
                       <div
                         className="progress-fill"
                         style={{
                           width: `${pct}%`,
-                          background: tr.rating === null ? '#d1d5db' : undefined,
+                          background: tr.rating === null ? 'var(--bg-subtle)' : undefined,
                         }}
                       />
                     </div>
@@ -393,7 +402,7 @@ export function ReportPreviewPage() {
 
         <div className="card">
           <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <BookOpen size={17} color="#65a30d" /> Revision Recommendations
+            <BookOpen size={17} color="var(--cobalt)" /> Revision Recommendations
           </h2>
           <BulletList items={report.revisionRecommendations} />
           <h2 className="section-title" style={{ marginTop: 18 }}>
@@ -418,8 +427,8 @@ export function ReportPreviewPage() {
                 style={{
                   border: '1px solid var(--border)',
                   borderRadius: 'var(--radius-md)',
-                  padding: 14,
-                  background: 'var(--bg-muted)',
+                  padding: 16,
+                  background: 'var(--bg-page)',
                 }}
               >
                 <div className="muted" style={{ fontSize: '0.76rem', marginBottom: 4 }}>

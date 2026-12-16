@@ -304,7 +304,7 @@ export function AssessmentSessionPage() {
                 width: 7,
                 height: 7,
                 borderRadius: 999,
-                background: isPausedOutage ? '#f59e0b' : '#84cc16',
+                background: isPausedOutage ? '#d97706' : 'var(--cobalt)',
                 display: 'inline-block',
               }}
             />
@@ -477,15 +477,25 @@ export function AssessmentSessionPage() {
                   />
                 </div>
 
-                <div style={{ maxWidth: 480, width: '100%' }}>
-                  <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 500, lineHeight: 1.55 }}>
+                <div style={{ maxWidth: 500, width: '100%' }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontFamily: 'var(--font-serif)',
+                      fontSize: '1.52rem',
+                      fontWeight: 500,
+                      lineHeight: 1.3,
+                      letterSpacing: '-0.015em',
+                      color: 'var(--ivory)',
+                    }}
+                  >
                     {activeQuestion?.questionText ?? 'Preparing question...'}
                   </p>
 
                   {stt.sttError && (
                     <div
                       className={`alert ${stt.typingUnlocked ? 'alert-info' : 'alert-warn'}`}
-                      style={{ marginTop: 12, textAlign: 'left' }}
+                      style={{ marginTop: 14, textAlign: 'left' }}
                     >
                       <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                       <span>{stt.sttError}</span>
@@ -493,8 +503,12 @@ export function AssessmentSessionPage() {
                   )}
 
                   {stt.typingUnlocked && (
-                    <div style={{ marginTop: 12, textAlign: 'left' }}>
-                      <label htmlFor="fallbackAnswer" className="form-label" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                    <div style={{ marginTop: 14, textAlign: 'left' }}>
+                      <label
+                        htmlFor="fallbackAnswer"
+                        className="form-label"
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6, color: 'var(--ivory)' }}
+                      >
                         <Keyboard size={14} /> Typed Answer (No Penalty Fallback)
                       </label>
                       <textarea

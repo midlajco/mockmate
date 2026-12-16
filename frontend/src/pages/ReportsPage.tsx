@@ -61,7 +61,7 @@ export function ReportsPage() {
           }}
         >
           <h2 className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <FileText size={18} color="#65a30d" />
+            <FileText size={18} color="var(--cobalt)" />
             Preliminary Reports ({reports.length})
           </h2>
         </div>
@@ -78,7 +78,8 @@ export function ReportsPage() {
                 style={{
                   border: '1px solid var(--border)',
                   borderRadius: 'var(--radius-md)',
-                  padding: 16,
+                  padding: 18,
+                  background: 'var(--bg-page)',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',

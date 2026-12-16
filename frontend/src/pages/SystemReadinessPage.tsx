@@ -47,18 +47,18 @@ export function SystemReadinessPage() {
 
       <section className="card">
         <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <HelpCircle size={18} color="#65a30d" />
+          <HelpCircle size={18} color="var(--cobalt)" />
           How MockMate Works
         </h2>
         <div className="grid-2" style={{ marginTop: 12 }}>
-          <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: 14 }}>
+          <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: 16, background: 'var(--bg-page)' }}>
             <strong style={{ fontSize: '0.9rem' }}>2 Attempts per Cycle</strong>
             <p className="muted" style={{ margin: '6px 0 0', fontSize: '0.84rem', lineHeight: 1.5 }}>
               If Attempt 1 results in a preliminary FAIL, revision materials unlock for a 24-hour
               study window before Attempt 2 becomes available.
             </p>
           </div>
-          <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: 14 }}>
+          <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: 16, background: 'var(--bg-page)' }}>
             <strong style={{ fontSize: '0.9rem' }}>Preliminary AI Review</strong>
             <p className="muted" style={{ margin: '6px 0 0', fontSize: '0.84rem', lineHeight: 1.5 }}>
               MockMate prepares you for your official Bridgeon sprint review. Your actual Bridgeon
@@ -102,7 +102,8 @@ export function SystemReadinessPage() {
                   style={{
                     border: '1px solid var(--border)',
                     borderRadius: 'var(--radius-md)',
-                    padding: '14px 16px',
+                    padding: '15px 17px',
+                    background: 'var(--bg-page)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 6,

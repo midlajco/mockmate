@@ -125,7 +125,7 @@ export function PracticalAssessmentPanel({
   if (initializing) {
     return (
       <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Loader2 size={18} className="spin" color="#65a30d" />
+        <Loader2 size={18} className="spin" color="var(--cobalt)" />
         <span className="muted">
           Preparing your sprint-specific practical task...
         </span>
@@ -147,14 +147,14 @@ export function PracticalAssessmentPanel({
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {task && (
             <>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
                 <div
                   style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 9,
-                    background: 'var(--bg-muted)',
-                    border: '1px solid var(--border)',
+                    width: 38,
+                    height: 38,
+                    borderRadius: 999,
+                    background: 'var(--cobalt)',
+                    color: 'var(--ivory)',
                     display: 'grid',
                     placeItems: 'center',
                     flexShrink: 0,
@@ -163,7 +163,10 @@ export function PracticalAssessmentPanel({
                   <Code2 size={17} />
                 </div>
                 <div>
-                  <h2 style={{ margin: '0 0 4px', fontSize: '1.14rem', fontWeight: 700 }}>
+                  <div className="editorial-kicker" style={{ marginBottom: 4 }}>
+                    Practical Task
+                  </div>
+                  <h2 className="editorial-heading" style={{ margin: '0 0 6px', fontSize: '1.45rem' }}>
                     {task.title}
                   </h2>
                   <p className="muted" style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.55 }}>
@@ -194,14 +197,14 @@ export function PracticalAssessmentPanel({
                           style={{
                             width: 18,
                             height: 18,
-                            borderRadius: 5,
+                            borderRadius: 4,
                             marginTop: 1,
                             flexShrink: 0,
                             display: 'grid',
                             placeItems: 'center',
-                            background: checked ? 'var(--lime)' : '#ffffff',
-                            border: checked ? '1px solid var(--lime-deep)' : '1.5px solid #d1d5db',
-                            color: '#0d0f12',
+                            background: checked ? 'var(--cobalt)' : 'var(--bg-card)',
+                            border: checked ? '1px solid var(--cobalt)' : '1.5px solid var(--border-strong)',
+                            color: 'var(--ivory)',
                           }}
                         >
                           {checked && <Check size={12} strokeWidth={3} />}

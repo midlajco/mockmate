@@ -1,19 +1,56 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowRight, Eye, EyeOff, Lock, ShieldAlert, User } from 'lucide-react';
+import { useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import { ArrowDown, ArrowRight, Eye, EyeOff, Lock, ShieldAlert, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { MockMateLogo } from '../components/MockMateLogo';
 import { useAuth } from '../context/AuthContext';
 
+const EDITORIAL_PILLARS = [
+  {
+    key: 'Theory.',
+    headline: ['Interviews', 'worth', 'mastering.'],
+    copy: 'Voice-first conceptual assessments crafted for Bridgeon engineers seeking depth over memorization.',
+  },
+  {
+    key: 'Practical.',
+    headline: ['Code', 'worth', 'defending.'],
+    copy: 'Submit your local build and walk through architecture, edge cases, and static findings with AI.',
+  },
+  {
+    key: 'Reports.',
+    headline: ['Feedback', 'worth', 'keeping.'],
+    copy: 'Structured topic ratings, transcript archives, and mentor-ready PDF dossiers after every sprint.',
+  },
+] as const;
+
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const idInputRef = useRef<HTMLInputElement | null>(null);
 
   const [bridgeonId, setBridgeonId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [activePillar, setActivePillar] = useState(0);
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+
+  function handleHeroMouseMove(e: MouseEvent<HTMLElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setParallax({ x: nx * 16, y: ny * 10 });
+  }
+
+  function handleHeroMouseLeave() {
+    setParallax({ x: 0, y: 0 });
+  }
+
+  function handleDiscoverClick() {
+    idInputRef.current?.focus();
+    idInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -39,103 +76,122 @@ export function LoginPage() {
     }
   }
 
+  const currentPillar = EDITORIAL_PILLARS[activePillar];
+
   return (
     <main className="login-split">
-      {/* Left Dark Branding Panel */}
-      <section className="login-hero">
-        <div className="login-hero-content">
-          <MockMateLogo size="lg" />
-          <p
-            style={{
-              marginTop: 28,
-              fontSize: '1.12rem',
-              lineHeight: 1.55,
-              color: '#d1d5db',
-              fontWeight: 400,
-            }}
-          >
-            AI-powered sprint assessment
-            <br />
-            for Bridgeon students.
-          </p>
+      {/* Left Cobalt Editorial Stage */}
+      <section
+        className="login-hero"
+        onMouseMove={handleHeroMouseMove}
+        onMouseLeave={handleHeroMouseLeave}
+      >
+        {/* Top Editorial Bar */}
+        <div className="login-hero-topbar anim-fade-up stagger-1">
+          <MockMateLogo size="md" tone="light" />
+          <nav className="login-hero-nav" aria-label="Assessment pillars">
+            {EDITORIAL_PILLARS.map((pillar, idx) => (
+              <button
+                key={pillar.key}
+                type="button"
+                onClick={() => setActivePillar(idx)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  padding: '2px 0',
+                  fontFamily: 'inherit',
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                  color: activePillar === idx ? '#F4F2EC' : 'rgba(244, 242, 236, 0.62)',
+                  borderBottom:
+                    activePillar === idx ? '1px solid rgba(244, 242, 236, 0.7)' : '1px solid transparent',
+                  transition: 'color 0.24s ease, border-color 0.24s ease',
+                }}
+              >
+                {pillar.key}
+              </button>
+            ))}
+          </nav>
         </div>
 
-        {/* Glowing Lime Dotted Wave Graphic */}
-        <svg
-          className="login-hero-wave"
-          viewBox="0 0 600 240"
-          preserveAspectRatio="none"
+        {/* Centered Editorial Thesis */}
+        <div className="login-hero-center" key={currentPillar.key}>
+          <h2 className="login-hero-headline">
+            {currentPillar.headline.map((line, i) => (
+              <span className="anim-curtain-wrap" key={line}>
+                <span
+                  className="anim-curtain"
+                  style={{ animationDelay: `${0.06 + i * 0.08}s` }}
+                >
+                  {line}
+                </span>
+              </span>
+            ))}
+          </h2>
+
+          <p className="login-hero-copy anim-fade-up stagger-3">{currentPillar.copy}</p>
+
+          <button
+            type="button"
+            className="login-discover-link anim-fade-up stagger-4"
+            onClick={handleDiscoverClick}
+          >
+            <span>Discover</span>
+            <span className="login-discover-circle" aria-hidden="true">
+              <ArrowDown size={13} strokeWidth={1.6} />
+            </span>
+          </button>
+        </div>
+
+        {/* Monumental Cropped Display Wordmark */}
+        <div
+          className="login-monumental-wrap"
           aria-hidden="true"
+          style={{
+            transform: `translate3d(${parallax.x}px, ${parallax.y}px, 0)`,
+            transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
         >
-          <defs>
-            <radialGradient id="limeGlow" cx="38%" cy="62%" r="55%">
-              <stop offset="0%" stopColor="#c4fa1f" stopOpacity="0.45" />
-              <stop offset="55%" stopColor="#84cc16" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#0a0c0e" stopOpacity="0" />
-            </radialGradient>
-            <pattern id="limeDots" width="10" height="10" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="1.1" fill="#c4fa1f" fillOpacity="0.48" />
-            </pattern>
-            <clipPath id="waveClip">
-              <path d="M0,150 C110,75 210,195 330,115 C440,42 520,165 600,110 L600,240 L0,240 Z" />
-            </clipPath>
-          </defs>
-          <rect width="600" height="240" fill="url(#limeGlow)" />
-          <g clipPath="url(#waveClip)">
-            <rect width="600" height="240" fill="url(#limeGlow)" />
-            <rect width="600" height="240" fill="url(#limeDots)" />
-          </g>
-          <path
-            d="M0,150 C110,75 210,195 330,115 C440,42 520,165 600,110"
-            fill="none"
-            stroke="#c4fa1f"
-            strokeOpacity="0.45"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M0,175 C130,105 225,215 350,145 C460,82 535,180 600,138"
-            fill="none"
-            stroke="#84cc16"
-            strokeOpacity="0.28"
-            strokeWidth="1"
-          />
-        </svg>
+          <div className="login-monumental-word">MockMate</div>
+        </div>
       </section>
 
-      {/* Right Light Form Panel */}
+      {/* Right Warm Ivory Sign-In Form */}
       <section className="login-form-side">
+        <div className="login-form-topbar anim-fade-up stagger-1">
+          <span>Skillversity Portal</span>
+          <span>Sprint Edition</span>
+        </div>
+
         <div className="login-form-box">
-          <h1
-            style={{
-              margin: '0 0 6px',
-              fontSize: '1.65rem',
-              fontWeight: 700,
-              letterSpacing: '-0.02em',
-            }}
-          >
-            Welcome Zayed
-          </h1>
-          <p className="muted" style={{ margin: '0 0 26px', fontSize: '0.9rem' }}>
-            Sign in with your Bridgeon account to continue.
-          </p>
+          <div className="anim-fade-up stagger-1">
+            <div className="editorial-kicker" style={{ marginBottom: 10 }}>
+              Student Access
+            </div>
+            <h1 className="login-form-title">Welcome.</h1>
+            <p className="muted" style={{ margin: '0 0 28px', fontSize: '0.92rem', lineHeight: 1.5 }}>
+              Sign in with your Bridgeon account to begin or resume your sprint assessment.
+            </p>
+          </div>
 
           {error && (
-            <div className="alert alert-err" style={{ marginBottom: 18 }} role="alert">
+            <div className="alert alert-err anim-scale-in" style={{ marginBottom: 20 }} role="alert">
               <ShieldAlert size={17} style={{ flexShrink: 0, marginTop: 2 }} />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit}>
-            <div className="form-field">
+            <div className="form-field anim-fade-up stagger-2">
               <label htmlFor="bridgeonId" className="form-label">
                 Bridgeon ID
               </label>
               <div className="input-wrap">
                 <span className="input-icon-left">
-                  <User size={16} />
+                  <User size={16} strokeWidth={1.7} />
                 </span>
                 <input
+                  ref={idInputRef}
                   id="bridgeonId"
                   type="text"
                   className="input has-left-icon"
@@ -149,13 +205,13 @@ export function LoginPage() {
               </div>
             </div>
 
-            <div className="form-field">
+            <div className="form-field anim-fade-up stagger-3">
               <label htmlFor="password" className="form-label">
                 Password
               </label>
               <div className="input-wrap">
                 <span className="input-icon-left">
-                  <Lock size={16} />
+                  <Lock size={16} strokeWidth={1.7} />
                 </span>
                 <input
                   id="password"
@@ -179,27 +235,34 @@ export function LoginPage() {
               </div>
             </div>
 
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ width: '100%', marginTop: 8, padding: '12px 18px', fontSize: '0.94rem' }}
-              disabled={submitting}
-            >
-              {submitting ? 'Signing in...' : 'Sign In'}
-              <ArrowRight size={16} />
-            </button>
+            <div className="anim-fade-up stagger-4">
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ width: '100%', marginTop: 10, padding: '13px 20px', fontSize: '0.92rem' }}
+                disabled={submitting}
+              >
+                {submitting ? 'Signing in...' : 'Sign In'}
+                <ArrowRight size={16} />
+              </button>
+            </div>
           </form>
 
           <p
-            className="muted"
+            className="muted anim-fade-up stagger-5"
             style={{
               textAlign: 'center',
-              marginTop: 20,
+              marginTop: 22,
               fontSize: '0.82rem',
             }}
           >
             Forgot your password? Contact your mentor.
           </p>
+        </div>
+
+        <div className="login-form-footer anim-fade-up stagger-5">
+          <span>Preliminary AI Evaluation</span>
+          <span>Autosaved Sessions</span>
         </div>
       </section>
     </main>

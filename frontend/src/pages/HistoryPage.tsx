@@ -109,7 +109,7 @@ export function HistoryPage() {
 
       <section className="card">
         <h2 className="section-title" style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <FileText size={18} color="#65a30d" />
+          <FileText size={18} color="var(--cobalt)" />
           Preliminary Reports ({data.previousReports.length})
         </h2>
 
@@ -123,7 +123,8 @@ export function HistoryPage() {
                 style={{
                   border: '1px solid var(--border)',
                   borderRadius: 'var(--radius-md)',
-                  padding: 16,
+                  padding: 18,
+                  background: 'var(--bg-page)',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',

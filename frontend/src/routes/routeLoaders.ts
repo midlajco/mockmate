@@ -11,10 +11,10 @@ export const routeLoaders = {
     import('../pages/AssessmentSessionPage').then((m) => ({
       default: m.AssessmentSessionPage,
     })),
-  reports: () => import('../pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
   reportDetail: () =>
     import('../pages/ReportPreviewPage').then((m) => ({ default: m.ReportPreviewPage })),
   history: () => import('../pages/HistoryPage').then((m) => ({ default: m.HistoryPage })),
+  profile: () => import('../pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
   system: () =>
     import('../pages/SystemReadinessPage').then((m) => ({ default: m.SystemReadinessPage })),
   developer: () =>
@@ -28,12 +28,12 @@ export function preloadRoute(path: string): void {
     void routeLoaders.instructions();
   } else if (path === '/assessment/session') {
     void routeLoaders.session();
-  } else if (path === '/reports') {
-    void routeLoaders.reports();
   } else if (path.startsWith('/reports/')) {
     void routeLoaders.reportDetail();
   } else if (path === '/history') {
     void routeLoaders.history();
+  } else if (path === '/profile') {
+    void routeLoaders.profile();
   } else if (path === '/system') {
     void routeLoaders.system();
   } else if (path === '/developer') {

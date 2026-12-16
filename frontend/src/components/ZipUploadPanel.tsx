@@ -93,12 +93,12 @@ export function ZipUploadPanel({
             style={{
               width: 48,
               height: 48,
-              borderRadius: 12,
-              background: '#ffffff',
-              border: '1px solid var(--border)',
+              borderRadius: 999,
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-strong)',
               display: 'grid',
               placeItems: 'center',
-              color: 'var(--text-primary)',
+              color: 'var(--cobalt)',
             }}
           >
             <Upload size={22} />
@@ -154,7 +154,7 @@ export function ZipUploadPanel({
       {!latestSubmission && selectedFile && (
         <div className="zip-file-row">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <FileArchive size={18} color="#65a30d" />
+            <FileArchive size={18} color="var(--cobalt)" />
             <div style={{ minWidth: 0 }}>
               <div
                 style={{
@@ -192,9 +192,9 @@ export function ZipUploadPanel({
       {/* Uploaded & Analyzed Submission Card */}
       {latestSubmission && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div className="zip-file-row" style={{ borderColor: 'var(--lime-border)', background: 'var(--lime-soft)' }}>
+          <div className="zip-file-row" style={{ borderColor: 'var(--success-border)', background: 'var(--success-bg)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-              <CheckCircle2 size={20} color="#65a30d" style={{ flexShrink: 0 }} />
+              <CheckCircle2 size={20} color="var(--success-text)" style={{ flexShrink: 0 }} />
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>
                   {latestSubmission.originalFilename}

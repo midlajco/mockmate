@@ -20,7 +20,7 @@ export function LiveTranscriptPanel({
       style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <strong style={{ fontSize: '0.94rem' }}>Live Transcript</strong>
+        <span className="editorial-kicker">Live Transcript</span>
         {isListening ? (
           <span
             style={{
@@ -29,7 +29,7 @@ export function LiveTranscriptPanel({
               gap: 6,
               fontSize: '0.78rem',
               fontWeight: 600,
-              color: '#15803d',
+              color: 'var(--cobalt)',
             }}
           >
             <span
@@ -37,7 +37,7 @@ export function LiveTranscriptPanel({
                 width: 7,
                 height: 7,
                 borderRadius: 999,
-                background: '#84cc16',
+                background: 'var(--cobalt)',
                 display: 'inline-block',
               }}
             />

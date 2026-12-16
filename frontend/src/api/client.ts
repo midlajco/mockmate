@@ -392,7 +392,12 @@ export async function saveLiveTurn(
 }
 
 export function prefetchRouteData(path: string): void {
-  if (path === '/dashboard' || path === '/history' || path === '/assessment/instructions') {
+  if (
+    path === '/dashboard' ||
+    path === '/history' ||
+    path === '/profile' ||
+    path === '/assessment/instructions'
+  ) {
     void fetchDashboard().catch(() => undefined);
   } else if (path === '/reports') {
     void fetchReports().catch(() => undefined);

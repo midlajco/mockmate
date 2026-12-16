@@ -545,7 +545,7 @@ export function DeveloperPage() {
 
         <section className="card" style={{ maxWidth: 520 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <Code2 size={20} color="#65a30d" />
+            <Code2 size={20} color="var(--cobalt)" />
             <h1 className="section-title" style={{ margin: 0 }}>
               Unlock Developer Controls
             </h1>
@@ -659,7 +659,7 @@ export function DeveloperPage() {
         >
           <div>
             <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Layers size={18} color="#65a30d" />
+              <Layers size={18} color="var(--cobalt)" />
               Choose Active Sprint
             </h2>
             <p className="muted" style={{ margin: 0 }}>
@@ -815,13 +815,14 @@ export function DeveloperPage() {
                     style={{
                       textAlign: 'left',
                       cursor: 'pointer',
-                      border: isSelected ? '2px solid #0d0f12' : '1px solid var(--border)',
-                      background: isSelected ? 'var(--bg-muted)' : '#ffffff',
+                      border: isSelected ? '2px solid var(--cobalt)' : '1px solid var(--border)',
+                      background: isSelected ? 'var(--bg-card)' : 'var(--bg-page)',
                       borderRadius: 'var(--radius-md)',
                       padding: 16,
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 8,
+                      transition: 'border-color 0.2s ease, background-color 0.2s ease',
                     }}
                   >
                     <div
@@ -923,7 +924,7 @@ export function DeveloperPage() {
         >
           <div>
             <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Upload size={18} color="#65a30d" />
+              <Upload size={18} color="var(--cobalt)" />
               Upload Topics
               {selectedSprint
                 ? ` — Sprint ${String(selectedSprint.order).padStart(2, '0')}: ${selectedSprint.title}`
@@ -1221,8 +1222,8 @@ export function DeveloperPage() {
                   style={{
                     border: '1px solid var(--border)',
                     borderRadius: 'var(--radius-md)',
-                    padding: '12px 16px',
-                    background: '#ffffff',
+                    padding: '13px 16px',
+                    background: 'var(--bg-page)',
                   }}
                 >
                   <summary
