@@ -40,7 +40,7 @@ import {
   type ZipInspectionResult,
 } from './zip-inspector.service.js';
 
-const MAX_ATTEMPTS_PER_CYCLE = 2;
+const MAX_ATTEMPTS_PER_CYCLE = 5;
 const inFlightPracticalTasks = new Map<string, Promise<void>>();
 
 function mapTopicCodesToIds(codes: string[], topics: ITopic[]): Types.ObjectId[] {
@@ -270,7 +270,8 @@ export async function startOrResumeAssessment(studentInput: IStudent) {
       'ATTEMPT_COOLDOWN_ACTIVE'
     );
   }
-  if (student.attemptsUsedInCycle >= MAX_ATTEMPTS_PER_CYCLE) {
+  const maxAttempts = student.maxAttemptsPerCycle ?? MAX_ATTEMPTS_PER_CYCLE;
+  if (student.attemptsUsedInCycle >= maxAttempts) {
     throw new HttpError(
       403,
       'No attempts remaining in the current cycle. Start a new cycle from your dashboard.',
@@ -320,7 +321,7 @@ export async function startOrResumeAssessment(studentInput: IStudent) {
     throw err;
   }
 
-  const nextAttemptNumber = (student.attemptsUsedInCycle + 1) as 1 | 2;
+  const nextAttemptNumber = student.attemptsUsedInCycle + 1;
   const targetTopicIds = mapTopicCodesToIds(initialQ.targetTopicCodes, topics);
 
   const created = await Assessment.create({
@@ -731,6 +732,59 @@ async function runStaticZipAnalysisStep(params: {
   }
 }
 
+export async function submitPracticalGitRepo(
+  student: IStudent,
+  assessmentId: string,
+  repoUrl: string
+) {
+  const trimmed = repoUrl.trim().replace(/\.git\/?$/i, '').replace(/\/+$/, '');
+  const match = trimmed.match(/^https?:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/i);
+  if (!match) {
+    throw new HttpError(
+      400,
+      'Please provide a valid public GitHub repository URL (e.g., https://github.com/username/repo).',
+      'INVALID_GIT_REPO_URL'
+    );
+  }
+
+  const [, owner, repo] = match;
+  const zipballUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/zipball`;
+
+  let response: Response;
+  try {
+    response = await fetch(zipballUrl, {
+      headers: {
+        'User-Agent': 'MockMate-Backend',
+        Accept: 'application/vnd.github+json',
+      },
+      redirect: 'follow',
+    });
+  } catch {
+    throw new HttpError(
+      502,
+      'Could not reach GitHub to download the repository. Please check your connection or upload a ZIP instead.',
+      'GIT_FETCH_FAILED'
+    );
+  }
+
+  if (!response.ok) {
+    throw new HttpError(
+      400,
+      `Could not download repository (${response.status}). Make sure the GitHub repository exists and is public.`,
+      'GIT_REPO_UNAVAILABLE'
+    );
+  }
+
+  const arrayBuffer = await response.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+
+  return uploadPracticalZip(student, assessmentId, {
+    originalname: `${owner}-${repo}.zip`,
+    buffer,
+    size: buffer.length,
+  });
+}
+
 export async function uploadPracticalZip(
   student: IStudent,
   assessmentId: string,
@@ -901,6 +955,46 @@ async function runPracticalEvaluationStep(params: {
     }
     throw err;
   }
+}
+
+export async function skipPracticalStage(
+  student: IStudent,
+  assessmentId: string
+) {
+  const assessment = await Assessment.findOne({
+    _id: assessmentId,
+    studentId: student._id,
+  });
+  if (!assessment) {
+    throw new HttpError(404, 'Assessment not found.', 'ASSESSMENT_NOT_FOUND');
+  }
+  if (assessment.status !== 'in_progress') {
+    throw new HttpError(400, 'Assessment is not active.', 'ASSESSMENT_NOT_ACTIVE');
+  }
+  if (assessment.stage !== 'practical') {
+    throw new HttpError(400, 'Assessment is not in practical stage.', 'INVALID_STAGE');
+  }
+
+  const lastAnswer = await Answer.findOne({ assessmentId: assessment._id }).sort({
+    sequenceNumber: -1,
+  });
+  const nextSeq = (lastAnswer?.sequenceNumber ?? 0) + 1;
+
+  await Answer.create({
+    assessmentId: assessment._id,
+    stage: 'practical',
+    sequenceNumber: nextSeq,
+    questionText: 'Practical Task',
+    inputMode: 'text_fallback_after_stt_failure',
+    transcriptText: '[Skipped by student — indicated unable to complete practical task]',
+    aiMicroEvaluation: {
+      understandingSignal: 'none',
+      reasoningNotes: 'Student chose "I can\'t do this / Skip" on the practical task.',
+    },
+    savedAt: new Date(),
+  });
+
+  return finalizeAssessment(student, assessmentId);
 }
 
 export async function submitPracticalAnswer(
@@ -1281,7 +1375,7 @@ export async function finalizeAssessment(student: IStudent, assessmentId: string
       student.attemptUnlockAt = null;
     } else if (assessment.attemptNumber === 1) {
       student.sprintCompletionStatus = 'in_progress';
-      student.attemptUnlockAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      student.attemptUnlockAt = null;
     } else {
       student.sprintCompletionStatus = 'in_progress';
       student.attemptUnlockAt = null;

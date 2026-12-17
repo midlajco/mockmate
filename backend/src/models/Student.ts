@@ -16,6 +16,8 @@ export interface IStudent extends Document {
   sprintCompletionStatus: SprintCompletionStatus;
   currentCycleNumber: number;
   attemptsUsedInCycle: number;
+  maxAttemptsPerCycle?: number;
+  skipReviewCooldown?: boolean;
   attemptUnlockAt: Date | null;
   mentorReviewStatus: MentorReviewStatus;
   mentorReviewUpdatedAt: Date | null;
@@ -70,8 +72,16 @@ const studentSchema = new Schema<IStudent>(
       type: Number,
       default: 0,
       min: 0,
-      max: 2,
       required: true,
+    },
+    maxAttemptsPerCycle: {
+      type: Number,
+      default: 5,
+      min: 1,
+    },
+    skipReviewCooldown: {
+      type: Boolean,
+      default: true,
     },
     attemptUnlockAt: {
       type: Date,

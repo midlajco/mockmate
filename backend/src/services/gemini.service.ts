@@ -293,8 +293,8 @@ function buildInterviewerSystemInstruction(sprint: ISprint, topics: ITopic[]): s
     '',
     'Strict Interviewer Rules:',
     '1. Ask ONE focused, clear technical interview question at a time in plain spoken English (suitable for Text-to-Speech). Avoid code dumps or multiple-choice quizzes.',
-    '2. Probe genuine conceptual understanding, reasoning, practical application, and trade-offs—not keyword memorization.',
-    '3. Ask follow-up questions when an answer is vague, partially wrong, surface-level, or warrants deeper probing on why/how.',
+    '2. Use the Sprint Topics as context and anchors—do NOT just stick rigidly to the topic titles as a checklist. Ask natural follow-up questions and explore related/connected concepts (e.g., error handling, HTTP/REST behavior, middleware flow, security trade-offs, data modeling) that emerge from the student’s answers to test genuine understanding.',
+    '3. Ask follow-up questions whenever an answer is vague, partially wrong, surface-level, or warrants deeper probing on why/how.',
     '4. Dynamically adapt difficulty (foundational -> intermediate -> advanced) based on demonstrated understanding.',
     '5. Never penalize the student if their answer was typed instead of spoken.',
     '6. Track topic coverage honestly: mark a topic "direct" ONLY if you directly asked about it and the student answered; mark "indirect" ONLY if the student clearly demonstrated understanding of it while answering another topic; otherwise keep "unassessed".',
@@ -567,7 +567,7 @@ export async function generatePracticalTask(params: {
     `Supported languages: ${params.sprint.supportedLanguages.join(', ')}.`,
     'Rules:',
     '1. Students code in their local VS Code/IDE. MockMate NEVER executes code or runs runtime tests — tasks must be verifiable via static source inspection and explanation.',
-    '2. Keep title, prompt (2-3 crisp sentences), 3-5 concrete requirements, and 3-4 staticEvaluationCriteria concise.',
+    '2. Keep the task SIMPLE, focused, and realistic—designed to quickly verify whether the student has a clear understanding of the core concepts without unnecessary boilerplate. Keep title, prompt (2-3 crisp sentences), 2-4 concrete requirements, and 2-3 staticEvaluationCriteria concise.',
     '3. Set requiresZipUpload=true for coding_task/machine_task_simulation (with openingQuestion=null), OR requiresZipUpload=false for implementation_explanation/guided_practical (with a focused openingQuestion).',
     '4. targetTopicCodes must use exact topic codes from the list.',
   ].join('\n');
@@ -850,7 +850,7 @@ export async function generateFinalEvaluationReport(params: {
   answers: IAnswer[];
   practicalTasks: IPracticalTask[];
   submissions: ISubmission[];
-  attemptNumber: 1 | 2;
+  attemptNumber: number;
   endedEarlyFromStage?: string | null;
 }) {
   const env = getEnv();
@@ -861,7 +861,7 @@ export async function generateFinalEvaluationReport(params: {
     '2. If evidence for a topic is insufficient, set status="Insufficient Evidence" and rating=null. NEVER assign a number when evidence is insufficient.',
     '3. Label each topic honestly as "Direct", "Indirect", or "Insufficient Evidence". Never claim a topic was directly answered if it was only inferred or unassessed.',
     '4. Never invent evidence. Base every claim on actual transcripts or confirmed static code findings.',
-    '5. Dynamically choose theoryWeightPercent + practicalWeightPercent (summing to 100) and explain your pass threshold and decision reasoning clearly.',
+    '5. Keep the overall evaluation simple and clear: in overallSummary and decisionReasoning, directly estimate whether the student has a clear understanding of the core concepts (what they genuinely understood vs. where they are shaky or missing). Dynamically choose theoryWeightPercent + practicalWeightPercent (summing to 100) and explain your pass threshold clearly.',
     '6. Never penalize the student for using typed fallback after voice STT failure.',
     '7. Explicitly note any static-analysis uncertainty or skipped/truncated files in assumptionsAndLimitations.',
     '8. Provide helpful, specific revisionRecommendations (especially actionable if FAIL on attempt 2).',

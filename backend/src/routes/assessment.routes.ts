@@ -14,9 +14,11 @@ import {
   getAssessmentByIdForStudent,
   resumePausedAssessment,
   saveLiveInterviewTurn,
+  skipPracticalStage,
   startOrResumeAssessment,
   startPracticalStage,
   submitPracticalAnswer,
+  submitPracticalGitRepo,
   submitTheoryAnswer,
   uploadPracticalZip,
 } from '../services/assessment.service.js';
@@ -173,6 +175,32 @@ export function createAssessmentRouter(): Router {
   );
 
   router.post(
+    '/:assessmentId/practical/git-repo',
+    async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+      try {
+        const schema = z.object({ repoUrl: z.string().min(1, 'Repository URL is required.') });
+        const parsed = schema.safeParse(req.body);
+        if (!parsed.success) {
+          throw new HttpError(
+            400,
+            parsed.error.issues[0]?.message ?? 'Invalid repository URL.',
+            'VALIDATION_ERROR'
+          );
+        }
+
+        const state = await submitPracticalGitRepo(
+          req.auth!.student,
+          String(req.params.assessmentId),
+          parsed.data.repoUrl
+        );
+        res.status(200).json(state);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
     '/:assessmentId/practical/answer',
     async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
       try {
@@ -189,6 +217,21 @@ export function createAssessmentRouter(): Router {
           req.auth!.student,
           String(req.params.assessmentId),
           parsed.data
+        );
+        res.status(200).json(state);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/:assessmentId/practical/skip',
+    async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+      try {
+        const state = await skipPracticalStage(
+          req.auth!.student,
+          String(req.params.assessmentId)
         );
         res.status(200).json(state);
       } catch (err) {

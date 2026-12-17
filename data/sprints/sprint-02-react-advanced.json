@@ -1,0 +1,139 @@
+{
+  "code": "react-advanced",
+  "order": 2,
+  "title": "REACT ADVANCE",
+  "description": "Advanced React concepts covering JSON Server, REST API operations, Axios, Context API, custom hooks, useReducer, React Router DOM, dynamic and nested routing, performance optimization, memoization, and lazy loading.",
+  "targetDurationMinutes": 300,
+  "supportedLanguages": ["javascript", "typescript"],
+  "isActive": true,
+  "version": 1,
+  "topics": [
+    {
+      "order": 1,
+      "code": "json-server-api-operations-axios",
+      "title": "JSON Server, Pagination & Axios",
+      "learningObjectives": [
+        "Understand JSON Server and configure a mock REST API.",
+        "Implement pagination to display data efficiently.",
+        "Perform GET, POST, PUT, PATCH, and DELETE operations using JSON data.",
+        "Understand Axios and use it to communicate with REST APIs."
+      ],
+      "keyConcepts": [
+        "JSON Server setup and configuration",
+        "REST API fundamentals",
+        "Pagination",
+        "GET request",
+        "POST request",
+        "PUT request",
+        "PATCH request",
+        "DELETE request",
+        "JSON data handling",
+        "Axios installation and configuration",
+        "Axios GET, POST, PUT, PATCH, and DELETE methods",
+        "API request and response handling"
+      ],
+      "practicalExpectations": [
+        "Create a mock backend using JSON Server.",
+        "Implement pagination to display API data.",
+        "Perform CRUD operations using REST API methods.",
+        "Fetch and manage API data using Axios.",
+        "Build a simple CRUD application integrated with JSON Server."
+      ]
+    },
+    {
+      "order": 2,
+      "code": "react-context-custom-hooks-reducer",
+      "title": "React Context API, Custom Hooks & useReducer",
+      "learningObjectives": [
+        "Understand Context API and share data across React components.",
+        "Create reusable custom hooks to extract component logic.",
+        "Understand useReducer for managing complex component state.",
+        "Compare useState and useReducer for different state management scenarios."
+      ],
+      "keyConcepts": [
+        "useContext()",
+        "Context API",
+        "Context Provider",
+        "Consuming Context",
+        "Custom Hooks",
+        "Rules of Hooks",
+        "Reusable hook logic",
+        "useReducer()",
+        "Reducer function",
+        "Initial state",
+        "Actions and dispatch",
+        "State management using useReducer"
+      ],
+      "practicalExpectations": [
+        "Create and consume Context API to share state between components.",
+        "Build reusable custom hooks for common functionality.",
+        "Implement state management using useReducer.",
+        "Use dispatch and actions to update application state.",
+        "Build a small application combining Context API and useReducer."
+      ]
+    },
+    {
+      "order": 3,
+      "code": "react-router-dom-navigation",
+      "title": "React Router DOM & Navigation",
+      "learningObjectives": [
+        "Understand client-side routing using React Router DOM.",
+        "Implement dynamic routes and access route parameters.",
+        "Navigate between routes programmatically.",
+        "Build nested routing structures in React applications."
+      ],
+      "keyConcepts": [
+        "React Router DOM",
+        "BrowserRouter",
+        "Routes and Route",
+        "Dynamic Routing",
+        "useParams()",
+        "useNavigate()",
+        "Nested Routing",
+        "Outlet",
+        "Route configuration",
+        "Programmatic navigation"
+      ],
+      "practicalExpectations": [
+        "Configure routing in a React application using React Router DOM.",
+        "Create dynamic routes using route parameters.",
+        "Access dynamic URL values using useParams.",
+        "Navigate between pages programmatically using useNavigate.",
+        "Implement nested routes using Outlet.",
+        "Build a multi-page React application with dynamic and nested routing."
+      ]
+    },
+    {
+      "order": 4,
+      "code": "react-performance-optimization",
+      "title": "React Performance Optimization & Lazy Loading",
+      "learningObjectives": [
+        "Understand React performance optimization techniques.",
+        "Use React.memo to prevent unnecessary component re-renders.",
+        "Understand and apply useCallback and useMemo.",
+        "Implement lazy loading to improve application loading performance."
+      ],
+      "keyConcepts": [
+        "React.memo()",
+        "Component memoization",
+        "useCallback()",
+        "Function memoization",
+        "useMemo()",
+        "Value memoization",
+        "Preventing unnecessary re-renders",
+        "React.lazy()",
+        "Suspense",
+        "Lazy loading",
+        "Code splitting"
+      ],
+      "practicalExpectations": [
+        "Optimize component rendering using React.memo.",
+        "Memoize callback functions using useCallback.",
+        "Memoize expensive calculations using useMemo.",
+        "Identify and reduce unnecessary component re-renders.",
+        "Implement lazy loading using React.lazy and Suspense.",
+        "Improve application performance through code splitting."
+      ]
+    }
+  ]
+}

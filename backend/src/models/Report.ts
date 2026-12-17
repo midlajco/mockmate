@@ -20,7 +20,7 @@ export interface IReport extends Document {
   gradeSnapshot: string;
   sprintTitleSnapshot: string;
   cycleNumber: number;
-  attemptNumber: 1 | 2;
+  attemptNumber: number;
   preliminaryResult: PreliminaryResult;
   preliminaryDisclosure: string;
   theoryResults: {
@@ -92,7 +92,7 @@ const reportSchema = new Schema<IReport>(
     gradeSnapshot: { type: String, required: true },
     sprintTitleSnapshot: { type: String, required: true },
     cycleNumber: { type: Number, required: true, min: 1 },
-    attemptNumber: { type: Number, enum: [1, 2], required: true },
+    attemptNumber: { type: Number, min: 1, required: true },
     preliminaryResult: {
       type: String,
       enum: ['PASS', 'FAIL'],

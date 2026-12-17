@@ -8,7 +8,7 @@ import {
 } from '../models/index.js';
 import { HttpError } from './auth.service.js';
 
-const MAX_ATTEMPTS_PER_CYCLE = 2;
+const MAX_ATTEMPTS_PER_CYCLE = 5;
 
 export async function reconcileManualMentorUpdate(student: IStudent): Promise<IStudent> {
   // If staff manually updated mentorReviewStatus to 'failed' in MongoDB after a MockMate pass,
@@ -43,9 +43,25 @@ export async function getStudentDashboardData(studentInput: IStudent) {
   const student = await reconcileManualMentorUpdate(studentInput);
   const now = new Date();
 
-  const [sprint, topics, assessments, reports] = await Promise.all([
-    Sprint.findById(student.currentSprintId).lean(),
-    Topic.find({ sprintId: student.currentSprintId }).sort({ order: 1 }).lean(),
+  let sprint = student.currentSprintId
+    ? await Sprint.findById(student.currentSprintId).lean()
+    : null;
+
+  if (!sprint) {
+    sprint = await Sprint.findOne().sort({ order: 1 }).lean();
+    if (!sprint) {
+      throw new HttpError(
+        404,
+        'No sprints are available yet. Ask an admin to add a sprint.',
+        'SPRINT_NOT_FOUND'
+      );
+    }
+    student.currentSprintId = sprint._id;
+    await student.save();
+  }
+
+  const [topics, assessments, reports] = await Promise.all([
+    Topic.find({ sprintId: sprint._id }).sort({ order: 1 }).lean(),
     Assessment.find({ studentId: student._id })
       .populate('sprintId', 'title code')
       .sort({ createdAt: -1 })
@@ -57,10 +73,6 @@ export async function getStudentDashboardData(studentInput: IStudent) {
       .sort({ createdAt: -1 })
       .lean(),
   ]);
-
-  if (!sprint) {
-    throw new HttpError(404, 'Assigned sprint was not found.', 'SPRINT_NOT_FOUND');
-  }
 
   const activeAssessment =
     assessments.find((a) => {
@@ -82,9 +94,10 @@ export async function getStudentDashboardData(studentInput: IStudent) {
   const latestCurrentSprintReport =
     reports.find((r) => String(r.sprintId) === String(sprint._id)) ?? null;
 
+  const maxAttempts = student.maxAttemptsPerCycle ?? MAX_ATTEMPTS_PER_CYCLE;
   const attemptsRemaining = Math.max(
     0,
-    MAX_ATTEMPTS_PER_CYCLE - student.attemptsUsedInCycle
+    maxAttempts - student.attemptsUsedInCycle
   );
 
   const isCooldownActive = Boolean(
@@ -122,7 +135,7 @@ export async function getStudentDashboardData(studentInput: IStudent) {
       'Both attempts in this cycle have been used. Review your recommendations and start a new 2-attempt cycle when ready.';
   } else {
     isEligibleToTakeReview = true;
-    eligibilityReason = `Eligible for Attempt ${student.attemptsUsedInCycle + 1} of ${MAX_ATTEMPTS_PER_CYCLE} in Cycle ${student.currentCycleNumber}.`;
+    eligibilityReason = `Eligible for Attempt ${student.attemptsUsedInCycle + 1} of ${maxAttempts} in Cycle ${student.currentCycleNumber}.`;
   }
 
   let displaySprintStatus = 'In Progress';
@@ -266,7 +279,8 @@ export async function startNewAssessmentCycle(studentInput: IStudent) {
     );
   }
 
-  if (student.attemptsUsedInCycle < MAX_ATTEMPTS_PER_CYCLE) {
+  const maxAttempts = student.maxAttemptsPerCycle ?? MAX_ATTEMPTS_PER_CYCLE;
+  if (student.attemptsUsedInCycle < maxAttempts) {
     throw new HttpError(
       400,
       'You still have attempts remaining in your current cycle.',
@@ -282,6 +296,44 @@ export async function startNewAssessmentCycle(studentInput: IStudent) {
   return {
     currentCycleNumber: student.currentCycleNumber,
     attemptsUsed: student.attemptsUsedInCycle,
-    attemptsRemaining: MAX_ATTEMPTS_PER_CYCLE,
+    attemptsRemaining: maxAttempts,
   };
+}
+
+export async function listAvailableSprintsForStudent() {
+  const sprints = await Sprint.find()
+    .select('_id code title description order targetDurationMinutes supportedLanguages')
+    .sort({ order: 1 })
+    .lean();
+
+  return sprints.map((s) => ({
+    id: String(s._id),
+    code: s.code,
+    title: s.title,
+    description: s.description,
+    order: s.order,
+    targetDurationMinutes: s.targetDurationMinutes,
+    supportedLanguages: s.supportedLanguages,
+  }));
+}
+
+export async function selectSprintForStudent(student: IStudent, sprintId: string) {
+  if (!mongoose.Types.ObjectId.isValid(sprintId)) {
+    throw new HttpError(400, 'Invalid sprint ID.', 'INVALID_SPRINT_ID');
+  }
+
+  const sprint = await Sprint.findById(sprintId).lean();
+  if (!sprint) {
+    throw new HttpError(404, 'Sprint not found.', 'SPRINT_NOT_FOUND');
+  }
+
+  student.currentSprintId = sprint._id;
+  student.sprintCompletionStatus = 'in_progress';
+  student.currentCycleNumber = 1;
+  student.attemptsUsedInCycle = 0;
+  student.attemptUnlockAt = null;
+  student.mentorReviewStatus = 'not_started';
+  await student.save();
+
+  return getStudentDashboardData(student);
 }

@@ -8,7 +8,7 @@ import {
   Upload,
   UploadCloud,
 } from 'lucide-react';
-import { ApiError, uploadPracticalZip } from '../api/client';
+import { ApiError, submitPracticalGitRepo, uploadPracticalZip } from '../api/client';
 import type { AssessmentStateResponse } from '../types/api';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -35,8 +35,30 @@ export function ZipUploadPanel({
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [repoUrl, setRepoUrl] = useState('');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function handleGitRepoSubmit() {
+    if (!repoUrl.trim()) {
+      setError('Please enter a public GitHub repository URL.');
+      return;
+    }
+    setError(null);
+    setUploading(true);
+    try {
+      const next = await submitPracticalGitRepo(assessmentId, repoUrl.trim());
+      onUploaded(next);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'GEMINI_UNAVAILABLE_PAUSED') {
+        onOutagePaused(err.message);
+        return;
+      }
+      setError(err instanceof Error ? err.message : 'Git repository analysis failed.');
+    } finally {
+      setUploading(false);
+    }
+  }
 
   function handleFileSelect(e: ChangeEvent<HTMLInputElement>) {
     setError(null);
@@ -146,6 +168,37 @@ export function ZipUploadPanel({
                 {uploading ? 'Analyzing ZIP...' : 'Upload & Analyze'}
               </button>
             )}
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: 8,
+              alignItems: 'center',
+              marginTop: 12,
+              paddingTop: 12,
+              borderTop: '1px solid var(--border)',
+              width: '100%',
+            }}
+          >
+            <input
+              type="url"
+              className="input"
+              placeholder="Or paste public GitHub repo URL (e.g. https://github.com/user/repo)"
+              value={repoUrl}
+              onChange={(e) => setRepoUrl(e.target.value)}
+              disabled={uploading}
+              style={{ flex: 1 }}
+            />
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleGitRepoSubmit}
+              disabled={uploading || !repoUrl.trim()}
+              style={{ whiteSpace: 'nowrap' }}
+            >
+              {uploading ? 'Fetching...' : 'Analyze Repo'}
+            </button>
           </div>
         </div>
       )}

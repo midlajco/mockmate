@@ -37,7 +37,7 @@ export interface IAssessment extends Document {
   studentId: Types.ObjectId;
   sprintId: Types.ObjectId;
   cycleNumber: number;
-  attemptNumber: 1 | 2;
+  attemptNumber: number;
   stage: AssessmentStage;
   status: AssessmentStatus;
   startedAt: Date;
@@ -105,7 +105,7 @@ const assessmentSchema = new Schema<IAssessment>(
     },
     attemptNumber: {
       type: Number,
-      enum: [1, 2],
+      min: 1,
       required: true,
     },
     stage: {

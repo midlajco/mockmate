@@ -1,0 +1,176 @@
+{
+  "code": "react-basics",
+  "order": 3,
+  "title": "REACT BASICS",
+  "description": "Fundamental React concepts covering React introduction, project setup, components, JSX, state and props, lifecycle methods, hooks, event handling, conditional rendering, form validation, styling, reusable components, and higher-order components.",
+  "targetDurationMinutes": 300,
+  "supportedLanguages": ["javascript", "typescript"],
+  "isActive": true,
+  "version": 1,
+  "topics": [
+    {
+      "order": 1,
+      "code": "react-introduction-setup",
+      "title": "React Introduction & Setup",
+      "learningObjectives": [
+        "Understand React and its role in modern frontend development.",
+        "Identify the differences between a library and a framework.",
+        "Install and configure a React development environment.",
+        "Understand the React project folder structure.",
+        "Understand Strict Mode, Fragments, and the Virtual DOM."
+      ],
+      "keyConcepts": [
+        "Introduction to React",
+        "Library vs Framework",
+        "React installation and setup",
+        "React project folder structure",
+        "React Strict Mode",
+        "React Fragments",
+        "Virtual DOM",
+        "Actual DOM",
+        "Virtual DOM vs Actual DOM"
+      ],
+      "practicalExpectations": [
+        "Set up a React application using a modern development tool.",
+        "Explore and understand the React project folder structure.",
+        "Use React Strict Mode in an application.",
+        "Use Fragments to group multiple JSX elements.",
+        "Explain how the Virtual DOM differs from the Actual DOM."
+      ]
+    },
+    {
+      "order": 2,
+      "code": "react-components-state-props-lifecycle",
+      "title": "React Components, State, Props & Lifecycle",
+      "learningObjectives": [
+        "Understand React components and their role in building user interfaces.",
+        "Differentiate React elements from React components.",
+        "Understand state and props and how they manage component data.",
+        "Learn the React component lifecycle and its methods."
+      ],
+      "keyConcepts": [
+        "React Components",
+        "Functional Components",
+        "React Element vs React Component",
+        "JSX elements",
+        "State vs Props",
+        "Passing props between components",
+        "Component state management",
+        "React Component Lifecycle",
+        "Mounting",
+        "Updating",
+        "Unmounting",
+        "Lifecycle Methods"
+      ],
+      "practicalExpectations": [
+        "Create and render reusable React components.",
+        "Pass data between components using props.",
+        "Manage component data using state.",
+        "Understand the difference between React elements and components.",
+        "Explain component lifecycle phases and lifecycle methods."
+      ]
+    },
+    {
+      "order": 3,
+      "code": "react-hooks-and-useeffect-lifecycle",
+      "title": "React Hooks & useEffect Lifecycle",
+      "learningObjectives": [
+        "Understand React Hooks and their purpose in functional components.",
+        "Manage component state using useState.",
+        "Perform side effects using useEffect.",
+        "Access DOM elements and mutable values using useRef.",
+        "Understand component lifecycle behavior through useEffect."
+      ],
+      "keyConcepts": [
+        "Introduction to React Hooks",
+        "Rules of Hooks",
+        "useState()",
+        "useEffect()",
+        "useRef()",
+        "State updates and re-rendering",
+        "Side effects",
+        "Dependency array",
+        "useEffect lifecycle behavior",
+        "Component mounting using useEffect",
+        "Component updating using useEffect",
+        "Component unmounting using cleanup functions"
+      ],
+      "practicalExpectations": [
+        "Manage component state using useState.",
+        "Perform side effects and API-related operations using useEffect.",
+        "Access and manipulate DOM elements using useRef.",
+        "Implement useEffect with different dependency array configurations.",
+        "Handle mounting, updating, and cleanup behavior using useEffect."
+      ]
+    },
+    {
+      "order": 4,
+      "code": "react-rendering-events-form-validation",
+      "title": "React Rendering, Event Handling & Form Validation",
+      "learningObjectives": [
+        "Understand how React renders lists and uses keys to identify elements.",
+        "Implement conditional rendering based on application state.",
+        "Handle user interactions using React event handling.",
+        "Understand previous state updates in useState.",
+        "Build forms with appropriate validation techniques."
+      ],
+      "keyConcepts": [
+        "List rendering",
+        "List vs Key",
+        "Keys in React",
+        "Conditional Rendering",
+        "Logical AND rendering",
+        "Ternary rendering",
+        "Event Handling",
+        "React Synthetic Events",
+        "Event handlers",
+        "Previous state in useState",
+        "Functional state updates",
+        "React Forms",
+        "Controlled Components",
+        "Form Validation",
+        "Input validation and error handling"
+      ],
+      "practicalExpectations": [
+        "Render dynamic lists using the map() method and appropriate keys.",
+        "Display UI elements conditionally based on state and props.",
+        "Handle click, change, submit, and other user events.",
+        "Update state correctly using previous state values.",
+        "Build interactive forms using controlled components.",
+        "Implement form validation and display validation errors."
+      ]
+    },
+    {
+      "order": 5,
+      "code": "react-styling-reusable-components-hoc",
+      "title": "React Styling, Reusable Components & HOC",
+      "learningObjectives": [
+        "Understand different approaches to styling React applications.",
+        "Apply Tailwind CSS to build responsive user interfaces.",
+        "Create reusable components using component composition.",
+        "Understand Higher-Order Components and their use cases."
+      ],
+      "keyConcepts": [
+        "CSS Styling in React",
+        "External CSS",
+        "Inline Styling",
+        "CSS Modules",
+        "Tailwind CSS in React",
+        "Utility-first CSS",
+        "Reusable Components",
+        "Component Composition",
+        "Props-based component customization",
+        "Higher-Order Components (HOC)",
+        "HOC implementation and use cases"
+      ],
+      "practicalExpectations": [
+        "Style React components using different CSS approaches.",
+        "Integrate Tailwind CSS into a React application.",
+        "Build responsive interfaces using Tailwind utility classes.",
+        "Create reusable components with configurable props.",
+        "Implement component composition to build complex interfaces.",
+        "Create and use a Higher-Order Component to share component logic."
+      ]
+    }
+  ]
+}

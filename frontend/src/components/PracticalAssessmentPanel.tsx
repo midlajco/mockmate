@@ -12,7 +12,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { ApiError, startPracticalStage, submitPracticalAnswer } from '../api/client';
+import { ApiError, skipPracticalStage, startPracticalStage, submitPracticalAnswer } from '../api/client';
 import {
   useSpeechRecognitionWithFallback,
   useSpeechSynthesis,
@@ -89,6 +89,24 @@ export function PracticalAssessmentPanel({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [practicalMode, activeQuestion?.generatedAt, activeQuestion?.questionText]);
+
+  async function handleSkipPractical() {
+    setError(null);
+    setSubmitting(true);
+    try {
+      tts.stopSpeaking();
+      const next = await skipPracticalStage(state.assessment.id);
+      onStateChange(next);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'GEMINI_UNAVAILABLE_PAUSED') {
+        onOutagePaused(err.message);
+        return;
+      }
+      setError(err instanceof Error ? err.message : 'Failed to skip practical task.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmitPracticalAnswer() {
     if (!activeQuestion) return;
@@ -218,6 +236,16 @@ export function PracticalAssessmentPanel({
 
         {/* Right: ZIP Upload + Practical Discussion */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleSkipPractical}
+              disabled={submitting}
+            >
+              I can&apos;t do this / Skip
+            </button>
+          </div>
           {task?.requiresZipUpload && (
             <ZipUploadPanel
               assessmentId={state.assessment.id}

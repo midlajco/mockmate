@@ -50,6 +50,11 @@ async function runSeedDeveloper(): Promise<void> {
   await Student.findOneAndUpdate(
     { userId: user._id },
     {
+      $set: {
+        maxAttemptsPerCycle: 999,
+        skipReviewCooldown: true,
+        attemptUnlockAt: null,
+      },
       $setOnInsert: {
         userId: user._id,
         name,
@@ -59,7 +64,6 @@ async function runSeedDeveloper(): Promise<void> {
         sprintCompletionStatus: 'in_progress',
         currentCycleNumber: 1,
         attemptsUsedInCycle: 0,
-        attemptUnlockAt: null,
         mentorReviewStatus: 'not_started',
         mentorReviewUpdatedAt: null,
         leftBridgeonAt: null,

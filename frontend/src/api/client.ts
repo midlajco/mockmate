@@ -294,6 +294,55 @@ export async function submitPracticalAnswer(
   return cacheActiveAssessmentState(state);
 }
 
+export async function skipPracticalStage(
+  assessmentId: string
+): Promise<AssessmentStateResponse> {
+  const state = await apiRequest<AssessmentStateResponse>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/practical/skip`,
+    {
+      method: 'POST',
+    }
+  );
+  return cacheActiveAssessmentState(state);
+}
+
+export interface AvailableSprint {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  order: number;
+  targetDurationMinutes: number;
+  supportedLanguages: string[];
+}
+
+export async function fetchAvailableSprints(): Promise<AvailableSprint[]> {
+  const res = await apiRequest<{ sprints: AvailableSprint[] }>('/api/v1/student/sprints');
+  return res.sprints;
+}
+
+export async function selectStudentSprint(sprintId: string): Promise<DashboardResponse> {
+  const res = await apiRequest<DashboardResponse>('/api/v1/student/select-sprint', {
+    method: 'POST',
+    body: JSON.stringify({ sprintId }),
+  });
+  return res;
+}
+
+export async function submitPracticalGitRepo(
+  assessmentId: string,
+  repoUrl: string
+): Promise<AssessmentStateResponse> {
+  const state = await apiRequest<AssessmentStateResponse>(
+    `/api/v1/assessments/${encodeURIComponent(assessmentId)}/practical/git-repo`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ repoUrl }),
+    }
+  );
+  return cacheActiveAssessmentState(state);
+}
+
 export async function uploadPracticalZip(
   assessmentId: string,
   file: File,

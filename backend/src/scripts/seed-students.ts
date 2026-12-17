@@ -12,6 +12,7 @@ interface DemoStudentSeed {
   grade: string;
   defaultPassword: string;
   sprintCode?: string;
+  maxAttemptsPerCycle?: number;
 }
 
 const DEMO_STUDENTS: DemoStudentSeed[] = [
@@ -45,6 +46,14 @@ const DEMO_STUDENTS: DemoStudentSeed[] = [
     grade: 'Cohort B1 — Grade A',
     defaultPassword: process.env.DEMO_STUDENT_PASSWORD || 'Bridgeon@2026',
     sprintCode: 'js-advance',
+  },
+  {
+    bridgeonId: 'BRG-2026-006',
+    name: 'Midlaj',
+    grade: 'Cohort B1 — Grade A',
+    defaultPassword: process.env.DEMO_STUDENT_PASSWORD || 'Bridgeon@2026',
+    sprintCode: 'mongodb-auth-real-apis',
+    maxAttemptsPerCycle: 5,
   },
 ];
 
@@ -102,6 +111,7 @@ async function runSeed(): Promise<void> {
           sprintCompletionStatus: 'in_progress',
           currentCycleNumber: 1,
           attemptsUsedInCycle: 0,
+          maxAttemptsPerCycle: seed.maxAttemptsPerCycle ?? 2,
           attemptUnlockAt: null,
           mentorReviewStatus: 'not_started',
           mentorReviewUpdatedAt: null,

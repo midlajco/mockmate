@@ -13,7 +13,15 @@ import {
   User,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ApiError, fetchDashboard, getCachedDashboard, startNewCycle } from '../api/client';
+import {
+  ApiError,
+  fetchAvailableSprints,
+  fetchDashboard,
+  getCachedDashboard,
+  selectStudentSprint,
+  startNewCycle,
+  type AvailableSprint,
+} from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import type { DashboardResponse } from '../types/api';
 
@@ -38,6 +46,8 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(() => getCachedDashboard() === null);
   const [error, setError] = useState<string | null>(null);
   const [cycleLoading, setCycleLoading] = useState(false);
+  const [sprints, setSprints] = useState<AvailableSprint[]>([]);
+  const [switchingSprint, setSwitchingSprint] = useState(false);
 
   const loadDashboard = useCallback(async (force = false) => {
     if (!getCachedDashboard()) {
@@ -45,8 +55,12 @@ export function DashboardPage() {
     }
     setError(null);
     try {
-      const res = await fetchDashboard(force);
+      const [res, sprintList] = await Promise.all([
+        fetchDashboard(force),
+        fetchAvailableSprints().catch(() => []),
+      ]);
       setData(res);
+      setSprints(sprintList);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         clearLocalSession();
@@ -61,6 +75,20 @@ export function DashboardPage() {
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
+
+  async function handleSelectSprint(sprintId: string) {
+    if (!sprintId || sprintId === data?.currentSprint.id) return;
+    setSwitchingSprint(true);
+    setError(null);
+    try {
+      const updated = await selectStudentSprint(sprintId);
+      setData(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to switch sprint.');
+    } finally {
+      setSwitchingSprint(false);
+    }
+  }
 
   async function handleStartNewCycle() {
     setCycleLoading(true);
@@ -132,6 +160,39 @@ export function DashboardPage() {
 
   return (
     <main className="page-wrap">
+      <section
+        className="card"
+        style={{
+          marginBottom: 16,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          flexWrap: 'wrap',
+          padding: '12px 16px',
+        }}
+      >
+        <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>
+          Select Sprint
+        </div>
+        <select
+          className="input"
+          value={currentSprint.id}
+          disabled={switchingSprint || sprints.length === 0}
+          onChange={(e) => void handleSelectSprint(e.target.value)}
+          style={{ maxWidth: 360 }}
+        >
+          {sprints.length === 0 ? (
+            <option value={currentSprint.id}>{sprintLabel}</option>
+          ) : (
+            sprints.map((s) => (
+              <option key={s.id} value={s.id}>
+                Sprint {String(s.order).padStart(2, '0')}: {s.title}
+              </option>
+            ))
+          )}
+        </select>
+      </section>
       {/* Top Greeting Header */}
       <header className="page-header-bar">
         <div>

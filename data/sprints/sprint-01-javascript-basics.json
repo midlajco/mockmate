@@ -1,0 +1,201 @@
+{
+  "code": "javascript-basics",
+  "order": 1,
+  "title": "JAVASCRIPT BASICS",
+  "description": "Fundamental JavaScript concepts covering variables, data types, operators, control flow, loops, functions, strings, arrays, DOM manipulation, advanced functions, objects, recursion, and browser storage.",
+  "targetDurationMinutes": 420,
+  "supportedLanguages": ["javascript"],
+  "isActive": true,
+  "version": 1,
+  "topics": [
+    {
+      "order": 1,
+      "code": "javascript-fundamentals",
+      "title": "JavaScript Fundamentals",
+      "learningObjectives": [
+        "Understand JavaScript introduction, variables, data types, and basic syntax.",
+        "Use JavaScript display methods and the typeof operator.",
+        "Understand operators, type coercion, and type conversion.",
+        "Implement conditional logic using if-else, switch-case, and ternary operators.",
+        "Work with for, while, and do-while loops.",
+        "Understand functions, objects, iteration, and variable scopes.",
+        "Use for-in and for-of loops to iterate over data."
+      ],
+      "keyConcepts": [
+        "Introduction to JavaScript",
+        "Variables and variable declarations",
+        "JavaScript display methods",
+        "Primitive and non-primitive data types",
+        "JavaScript operators",
+        "typeof operator",
+        "Type coercion and type conversion",
+        "Conditional statements: if-else, switch-case, and ternary operator",
+        "For loop, while loop, and do-while loop",
+        "Functions and objects",
+        "JavaScript iteration",
+        "For-in and for-of loops",
+        "Variable scopes"
+      ],
+      "practicalExpectations": [
+        "Declare variables and identify different JavaScript data types.",
+        "Perform operations using JavaScript operators and type conversions.",
+        "Build programs using conditional statements and loops.",
+        "Create functions and objects to solve basic programming problems.",
+        "Iterate over arrays and objects using for-in and for-of loops."
+      ]
+    },
+    {
+      "order": 2,
+      "code": "javascript-string-methods",
+      "title": "JavaScript String Methods",
+      "learningObjectives": [
+        "Understand JavaScript strings and their built-in methods.",
+        "Manipulate, search, extract, and transform string values.",
+        "Use template literals for dynamic string creation."
+      ],
+      "keyConcepts": [
+        "split()",
+        "slice()",
+        "substring()",
+        "substr()",
+        "toUpperCase()",
+        "toLowerCase()",
+        "concat()",
+        "charAt()",
+        "replace()",
+        "trim()",
+        "padStart()",
+        "indexOf()",
+        "lastIndexOf()",
+        "search()",
+        "match()",
+        "includes()",
+        "startsWith()",
+        "Template literals"
+      ],
+      "practicalExpectations": [
+        "Manipulate strings using built-in JavaScript methods.",
+        "Extract and replace specific portions of strings.",
+        "Search for characters and substrings using string methods.",
+        "Format dynamic strings using template literals.",
+        "Solve string manipulation problems using appropriate methods."
+      ]
+    },
+    {
+      "order": 3,
+      "code": "javascript-arrays-dom-functions",
+      "title": "JavaScript Array Methods, DOM & Functions",
+      "learningObjectives": [
+        "Understand and apply commonly used JavaScript array methods.",
+        "Manipulate HTML elements using the JavaScript DOM.",
+        "Understand different function types and function execution.",
+        "Explore lexical scope, closures, and currying."
+      ],
+      "keyConcepts": [
+        "Array map()",
+        "Array filter()",
+        "Array reduce()",
+        "Array forEach()",
+        "JavaScript HTML DOM",
+        "DOM introduction",
+        "DOM methods and document",
+        "DOM elements and HTML manipulation",
+        "DOM CSS manipulation",
+        "DOM events and event listeners",
+        "Arrow functions",
+        "Callback functions",
+        "Pure functions",
+        "Function declarations and function expressions",
+        "IIFE (Immediately Invoked Function Expression)",
+        "Lexical environment and lexical scope",
+        "Closures",
+        "Currying"
+      ],
+      "practicalExpectations": [
+        "Transform, filter, and process arrays using built-in array methods.",
+        "Select and manipulate HTML elements using DOM methods.",
+        "Modify HTML content and CSS styles dynamically.",
+        "Handle user interactions using DOM events and event listeners.",
+        "Implement different function types and callback-based solutions.",
+        "Demonstrate closures, lexical scope, and currying through practical examples."
+      ]
+    },
+    {
+      "order": 4,
+      "code": "javascript-rest-spread-destructuring",
+      "title": "Rest Parameters, Spread Operator & Destructuring",
+      "learningObjectives": [
+        "Understand the rest parameter and spread operator in JavaScript.",
+        "Apply rest and spread operators to solve practical programming problems.",
+        "Extract values from arrays and objects using destructuring."
+      ],
+      "keyConcepts": [
+        "Rest parameters",
+        "Spread operator",
+        "Problem-solving using the rest parameter",
+        "Problem-solving using the spread operator",
+        "Array destructuring",
+        "Object destructuring"
+      ],
+      "practicalExpectations": [
+        "Create flexible functions using rest parameters.",
+        "Merge, copy, and expand arrays and objects using the spread operator.",
+        "Extract specific values using array and object destructuring.",
+        "Solve practical programming problems using rest, spread, and destructuring."
+      ]
+    },
+    {
+      "order": 5,
+      "code": "javascript-object-methods-recursion",
+      "title": "JavaScript Object Methods & Recursion",
+      "learningObjectives": [
+        "Understand JavaScript object methods and the behavior of the this keyword.",
+        "Use call(), apply(), and bind() to control function execution context.",
+        "Understand recursion and implement recursive solutions."
+      ],
+      "keyConcepts": [
+        "JavaScript object methods",
+        "The this keyword",
+        "call() method",
+        "apply() method",
+        "bind() method",
+        "Recursion",
+        "Base condition and recursive calls"
+      ],
+      "practicalExpectations": [
+        "Create and execute object methods using the this keyword.",
+        "Control function execution context using call(), apply(), and bind().",
+        "Write recursive functions with appropriate base conditions.",
+        "Solve mathematical and logical problems using recursion."
+      ]
+    },
+    {
+      "order": 6,
+      "code": "javascript-map-set-browser-storage",
+      "title": "JavaScript Map, Set & Browser Storage",
+      "learningObjectives": [
+        "Understand Map and Set data structures in JavaScript.",
+        "Perform common operations using Map and Set.",
+        "Solve programming problems using Map and Set.",
+        "Understand the differences between localStorage and sessionStorage."
+      ],
+      "keyConcepts": [
+        "Map()",
+        "Map methods and operations",
+        "Set()",
+        "Set methods and operations",
+        "Problem-solving using Map and Set",
+        "Local Storage",
+        "Session Storage",
+        "Differences between Local Storage and Session Storage"
+      ],
+      "practicalExpectations": [
+        "Create and manipulate Map and Set collections.",
+        "Solve data-handling problems using Map and Set.",
+        "Store and retrieve data using localStorage.",
+        "Manage temporary browser data using sessionStorage.",
+        "Build simple browser-based applications using web storage."
+      ]
+    }
+  ]
+}
